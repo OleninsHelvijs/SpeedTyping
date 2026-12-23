@@ -24,16 +24,18 @@ jobs:
           java-version: '17'
       - name: Compile
         run: |
+          set -o pipefail
           javac --release 8 -Xlint:all -d out src/*.java 2>&1 | tee -a build.log
-          cp Launcher_BG/* out/
       - name: Game rule tests
         run: |
+          set -o pipefail
           javac --release 8 -cp out -d test-out test/*.java 2>&1 | tee -a build.log
           java -ea -cp out:test-out GameStateTest 2>&1 | tee -a build.log
       - name: Play-through test on a virtual screen
         run: |
+          set -o pipefail
           command -v xvfb-run || (sudo apt-get update && sudo apt-get install -y xvfb)
-          xvfb-run -a java -ea -cp out:test-out SmokeTest 2>&1 | tee -a build.log
+          xvfb-run -a -s "-screen 0 1920x1080x24" java -ea -cp out:test-out SmokeTest 2>&1 | tee -a build.log
       - name: Post the error on the pull request
         if: failure() && github.event_name == 'pull_request'
         env:
@@ -41,6 +43,13 @@ jobs:
         run: |
           { echo "**Build or tests failed.** Last lines of the log:"; echo '```'; tail -n 60 build.log; echo '```'; } > comment.md
           gh pr comment ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --body-file comment.md
+      - name: Screenshots of every screen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots/
+          if-no-files-found: ignore
       - name: Build jar
         run: jar --create --file SpeedTyping.jar --main-class SpeedTyping -C out .
       - uses: actions/upload-artifact@v4
@@ -62,7 +71,6 @@ jobs:
         shell: bash
         run: |
           javac --release 8 -d out src/*.java
-          cp Launcher_BG/* out/
           mkdir dist
           jar --create --file dist/SpeedTyping.jar --main-class SpeedTyping -C out .
           jpackage --type app-image --name SpeedTyping --input dist --main-jar SpeedTyping.jar \

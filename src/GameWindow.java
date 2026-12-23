@@ -1,101 +1,268 @@
-import java.awt.CardLayout;
+import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GraphicsConfiguration;
+import java.awt.GraphicsEnvironment;
 import java.awt.KeyEventDispatcher;
 import java.awt.KeyboardFocusManager;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
+import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
+import java.awt.geom.Ellipse2D;
+import java.awt.image.BufferedImage;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.Timer;
 import javax.swing.WindowConstants;
 
 /**
- * The one window of the game. Screens (menu, options, level select, a level) are swapped inside it,
- * instead of opening a new window for each screen.
+ * The one window of the game. It shows one Scene at a time, runs the animation clock (about 60
+ * frames a second) and scales everything to fit the screen.
+ *
+ * By default it fills the whole screen without a border ("borderless full screen"), so the game
+ * fits any monitor. F11 or Alt+Enter switches between full screen and a normal window; F9 turns the
+ * background sound on or off.
  */
 class GameWindow extends JFrame {
 	private static final long serialVersionUID = 1L;
 
-	static final int WIDTH = 1200;
-	static final int HEIGHT = 720;
+	/** Screens are designed for this size and scaled up or down to fit. */
+	static final double BASE_WIDTH = 1280;
+	static final double BASE_HEIGHT = 720;
 
 	private final transient GameState state;
-	private final CardLayout cards = new CardLayout();
-	private final JPanel root = new JPanel(cards);
-	private final MenuPanel menu;
-	private final OptionsPanel options;
-	private final LevelSelectPanel levelSelect;
-	private transient GameScreen current;
-	private LevelPanel currentLevel;
+	private final View view = new View();
+	private final transient MenuScene menu;
+	private final transient OptionsScene options;
+	private final transient LevelSelectScene levelSelect;
+	private transient Scene current;
+	private transient LevelScene currentLevel;
+	private final transient Sound sound = new Sound();
+	private final Timer frameTimer = new Timer(15, e -> frame());
+	private long lastFrame;
+	private boolean fullscreen;
+	private Rectangle windowedBounds;
 
-	/**
-	 * Sends every key press in this window to the current screen, whatever has keyboard focus.
-	 * A KeyListener on the frame missed keys as soon as a button or label took focus.
-	 */
-	private final transient KeyEventDispatcher keyDispatcher =
-			e -> isActive() && handleKey(e);
+	/** Sends every key press in this window to the current screen, whatever has keyboard focus. */
+	private final transient KeyEventDispatcher keyDispatcher = e -> isActive() && handleKey(e);
 
-	GameWindow(GameState state) {
-		super("Speed Typing\u2122");
-		this.state = state;
-		menu = new MenuPanel(this);
-		options = new OptionsPanel(this, state);
-		levelSelect = new LevelSelectPanel(this, state);
-		root.add(menu, "menu");
-		root.add(options, "options");
-		root.add(levelSelect, "levels");
-		root.setPreferredSize(new Dimension(WIDTH, HEIGHT));
+	/** The drawing surface. Paints the current screen, scaled to the window size. */
+	private final class View extends JPanel {
+		private static final long serialVersionUID = 1L;
 
-		setContentPane(root);
-		setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-		setResizable(false);
-		pack();
-		setLocationRelativeTo(null);
-		KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(keyDispatcher);
-		showMenu();
+		View() {
+			setBackground(Color.BLACK);
+			setPreferredSize(new Dimension((int) BASE_WIDTH, (int) BASE_HEIGHT));
+			MouseAdapter mouse = new MouseAdapter() {
+				@Override
+				public void mouseMoved(MouseEvent e) {
+					double scale = scale(getWidth(), getHeight());
+					boolean clickable = current != null && current.mouseMoved(e.getX() / scale, e.getY() / scale);
+					setCursor(Cursor.getPredefinedCursor(clickable ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+				}
+
+				@Override
+				public void mousePressed(MouseEvent e) {
+					if (e.getButton() == MouseEvent.BUTTON1 && current != null) {
+						double scale = scale(getWidth(), getHeight());
+						current.mousePressed(e.getX() / scale, e.getY() / scale);
+					}
+				}
+
+				@Override
+				public void mouseWheelMoved(MouseWheelEvent e) {
+					if (current != null) {
+						current.mouseWheel(e.getWheelRotation());
+					}
+				}
+			};
+			addMouseListener(mouse);
+			addMouseMotionListener(mouse);
+			addMouseWheelListener(mouse);
+		}
+
+		@Override
+		protected void paintComponent(Graphics g) {
+			super.paintComponent(g);
+			Graphics2D g2 = (Graphics2D) g.create();
+			try {
+				render(g2, getWidth(), getHeight());
+			} finally {
+				g2.dispose();
+			}
+		}
 	}
 
+	GameWindow(GameState state) {
+		super("Speed Typing");
+		this.state = state;
+		menu = new MenuScene(this, state);
+		options = new OptionsScene(this, state);
+		levelSelect = new LevelSelectScene(this, state);
+
+		setContentPane(view);
+		setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+		setIconImage(icon());
+		setMinimumSize(new Dimension(640, 400));
+		applyDisplayMode(state.isFullscreen());
+		KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(keyDispatcher);
+		showMenu();
+		frameTimer.start();
+	}
+
+	static double scale(double width, double height) {
+		return Math.min(width / BASE_WIDTH, height / BASE_HEIGHT);
+	}
+
+	/** Draws the current screen into g, which is width x height real pixels. */
+	void render(Graphics2D g, int width, int height) {
+		double scale = scale(width, height);
+		if (current == null || scale <= 0) {
+			return;
+		}
+		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+		g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
+		g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+		g.scale(scale, scale);
+		current.paint(g, width / scale, height / scale);
+	}
+
+	private void frame() {
+		long now = System.nanoTime();
+		double dt = lastFrame == 0 ? 0 : Math.min(0.1, (now - lastFrame) / 1e9);
+		lastFrame = now;
+		if (current != null) {
+			current.update(dt);
+			sound.play(current.ambience());
+		}
+		sound.setVolume(state.isSoundOn(), state.getVolume());
+		view.repaint();
+	}
+
+	// ---- Screens -------------------------------------------------------------------------------
+
 	void showMenu() {
-		switchTo("menu", menu);
+		switchTo(menu);
 	}
 
 	void showOptions() {
-		switchTo("options", options);
+		switchTo(options);
 	}
 
 	void showLevelSelect() {
-		switchTo("levels", levelSelect);
+		switchTo(levelSelect);
 	}
 
 	void startLevel(int number) {
-		closeLevel();
-		currentLevel = new LevelPanel(this, state, LevelDefinition.get(number));
-		root.add(currentLevel, "level");
-		switchTo("level", currentLevel);
+		LevelScene level = new LevelScene(this, state, LevelDefinition.get(number));
+		currentLevel = level;
+		switchTo(level);
 	}
 
-	private void switchTo(String name, GameScreen screen) {
-		if (screen != currentLevel) {
-			closeLevel();
-		}
-		current = screen;
-		screen.onShow();
-		cards.show(root, name);
-		root.revalidate();
-		root.repaint();
-	}
-
-	private void closeLevel() {
-		if (currentLevel != null) {
-			currentLevel.stop();
-			root.remove(currentLevel);
+	private void switchTo(Scene scene) {
+		current = scene;
+		if (!(scene instanceof LevelScene)) {
 			currentLevel = null;
 		}
+		scene.onShow();
+		view.repaint();
 	}
+
+	void quit() {
+		shutdown();
+		System.exit(0);
+	}
+
+	/** Stops the clock and the sound, and closes the window. */
+	void shutdown() {
+		frameTimer.stop();
+		sound.close();
+		KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(keyDispatcher);
+		dispose();
+	}
+
+	// ---- Full screen ---------------------------------------------------------------------------
+
+	boolean isFullscreen() {
+		return fullscreen;
+	}
+
+	void toggleFullscreen() {
+		applyDisplayMode(!fullscreen);
+	}
+
+	/**
+	 * Switches between borderless full screen and a normal window. The window border can only be
+	 * added or removed while the window is closed, so it is closed and shown again.
+	 */
+	private void applyDisplayMode(boolean full) {
+		boolean wasVisible = isVisible();
+		if (isDisplayable()) {
+			if (!fullscreen) {
+				windowedBounds = getBounds();
+			}
+			dispose();
+		}
+		fullscreen = full;
+		state.setFullscreen(full);
+		setUndecorated(full);
+		Rectangle screen = screenBounds();
+		if (full) {
+			setResizable(false);
+			setBounds(screen);
+		} else {
+			setResizable(true);
+			if (windowedBounds != null) {
+				setBounds(windowedBounds);
+			} else {
+				double fit = Math.min(1, Math.min(screen.width * 0.9 / BASE_WIDTH, screen.height * 0.85 / BASE_HEIGHT));
+				view.setPreferredSize(new Dimension((int) (BASE_WIDTH * fit), (int) (BASE_HEIGHT * fit)));
+				pack();
+				setLocationRelativeTo(null);
+			}
+		}
+		if (wasVisible) {
+			setVisible(true);
+			toFront();
+		}
+	}
+
+	private Rectangle screenBounds() {
+		GraphicsConfiguration gc = getGraphicsConfiguration();
+		if (gc == null) {
+			gc = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice().getDefaultConfiguration();
+		}
+		return gc.getBounds();
+	}
+
+	/** False when the computer has no sound device the game could open. */
+	boolean isSoundAvailable() {
+		return sound.isAvailable();
+	}
+
+	// ---- Keys ----------------------------------------------------------------------------------
 
 	boolean handleKey(KeyEvent e) {
 		if (current == null) {
 			return false;
 		}
 		if (e.getID() == KeyEvent.KEY_PRESSED) {
+			boolean altEnter = e.getKeyCode() == KeyEvent.VK_ENTER && (e.getModifiersEx() & InputEvent.ALT_DOWN_MASK) != 0;
+			if (e.getKeyCode() == KeyEvent.VK_F11 || altEnter) {
+				toggleFullscreen();
+				return true;
+			}
+			if (e.getKeyCode() == KeyEvent.VK_F9) {
+				state.setSoundOn(!state.isSoundOn());
+				return true;
+			}
 			return current.keyPressed(e);
 		}
 		if (e.getID() == KeyEvent.KEY_TYPED) {
@@ -104,29 +271,52 @@ class GameWindow extends JFrame {
 		return false;
 	}
 
-	/** Simulates a key press; used by the automated tests. */
+	/** A small running man for the taskbar and title bar. */
+	private static BufferedImage icon() {
+		BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = image.createGraphics();
+		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		g.setColor(Theme.MEADOW.accent);
+		g.fill(new Ellipse2D.Double(1, 1, 62, 62));
+		Stickman.draw(g, 32, 58, 0.55, 0.9, 0, 0, true);
+		g.dispose();
+		return image;
+	}
+
+	// ---- Used by the automated tests -----------------------------------------------------------
+
+	/** Simulates a key press. */
 	void pressKey(int keyCode) {
-		handleKey(new KeyEvent(root, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, keyCode,
+		handleKey(new KeyEvent(view, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, keyCode,
 				KeyEvent.CHAR_UNDEFINED));
 	}
 
-	/** Simulates typing a character; used by the automated tests. */
+	/** Simulates typing a character. */
 	void typeChar(char c) {
-		handleKey(new KeyEvent(root, KeyEvent.KEY_TYPED, System.currentTimeMillis(), 0, KeyEvent.VK_UNDEFINED, c));
+		handleKey(new KeyEvent(view, KeyEvent.KEY_TYPED, System.currentTimeMillis(), 0, KeyEvent.VK_UNDEFINED, c));
 	}
 
-	GameScreen currentScreen() {
+	/** Moves the game clock on by the given number of seconds, without waiting. */
+	void advance(double seconds) {
+		for (double t = 0; t < seconds; t += 0.02) {
+			current.update(0.02);
+		}
+	}
+
+	/** Draws the current screen as it would look on a monitor of the given size. */
+	BufferedImage screenshot(int width, int height) {
+		BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
+		Graphics2D g = image.createGraphics();
+		render(g, width, height);
+		g.dispose();
+		return image;
+	}
+
+	Scene currentScreen() {
 		return current;
 	}
 
-	LevelPanel currentLevel() {
+	LevelScene currentLevel() {
 		return currentLevel;
-	}
-
-	@Override
-	public void dispose() {
-		closeLevel();
-		KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(keyDispatcher);
-		super.dispose();
 	}
 }
