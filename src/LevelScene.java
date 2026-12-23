@@ -17,8 +17,8 @@ final class LevelScene extends Scene {
 	enum Outcome { COMPLETE, TIME_UP, GAME_OVER }
 
 	/** Distance between two characters on the track. */
-	static final double SPACING = 120;
-	private static final double TILE = 84;
+	static final double SPACING = 132;
+	private static final double TILE = 98;
 	private static final double SHAKE_SECONDS = 0.35;
 	/** Result keys are ignored this long after a level ends, so fast typists do not skip the results by accident. */
 	private static final double RESULT_KEY_DELAY = 0.35;
@@ -198,7 +198,7 @@ final class LevelScene extends Scene {
 
 	@Override
 	void paint(Graphics2D g, double w, double h) {
-		double groundY = Math.round(h * 0.7);
+		double groundY = Math.round(h * 0.74);
 		double camera = runnerX - w * 0.3;
 		scenery.draw(g, w, h, groundY, camera, time);
 		drawTrack(g, w, groundY, camera);
@@ -238,7 +238,7 @@ final class LevelScene extends Scene {
 	}
 
 	private void drawTiles(Graphics2D g, double w, double groundY, double camera) {
-		double rowY = groundY - 250;
+		double rowY = groundY - 268;
 		for (int i = 0; i < keys.size(); i++) {
 			double x = keyX(i) - camera;
 			if (x < -120 || x > w + 120) {
@@ -345,7 +345,10 @@ final class LevelScene extends Scene {
 		g.fill(new Rectangle2D.Double(0, 0, w, h));
 
 		boolean complete = outcome == Outcome.COMPLETE;
-		double pw = 680;
+		double bw = 240;
+		double gap = 18;
+		double total = buttons.size() * bw + (buttons.size() - 1) * gap;
+		double pw = Math.max(680, total + 80);
 		double ph = complete ? 430 : 330;
 		double px = w / 2 - pw / 2;
 		double py = h * 0.47 - ph / 2 + (1 - t) * 40;
@@ -382,9 +385,6 @@ final class LevelScene extends Scene {
 			line(g, "Earlier worlds stay unlocked.", w / 2, lineY + 36, false);
 		}
 
-		double bw = buttons.size() == 3 ? 190 : 230;
-		double gap = 18;
-		double total = buttons.size() * bw + (buttons.size() - 1) * gap;
 		for (int i = 0; i < buttons.size(); i++) {
 			buttons.get(i).place(w / 2 - total / 2 + i * (bw + gap), py + ph - 92, bw, 58);
 		}

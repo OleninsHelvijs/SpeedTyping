@@ -54,8 +54,15 @@ final class Button {
 			Draw.middle(g, key, chipX + chipW / 2, y + h / 2);
 			labelCenter = x + (chipX - x) / 2 + h * 0.1;
 		}
+		// Shrink the label if it would not fit next to the shortcut.
+		double room = (key != null ? (labelCenter - x) * 2 : w) - h * 0.5;
+		double size = h * 0.4;
+		g.setFont(Draw.bold(size));
+		while (Draw.width(g, label) > room && size > 12) {
+			size -= 1;
+			g.setFont(Draw.bold(size));
+		}
 		g.setColor(text);
-		g.setFont(Draw.bold(h * 0.4));
 		Draw.middle(g, label, labelCenter, y + h / 2);
 	}
 }
