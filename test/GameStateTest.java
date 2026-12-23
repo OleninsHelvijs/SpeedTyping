@@ -73,9 +73,11 @@ public class GameStateTest {
 		s.completeLevel(1, 10);
 		s.completeLevel(2, 10);
 		s.completeLevel(3, 10);
-		check(!s.loseLife(), "first mistake is not game over");
-		check(!s.loseLife(), "second mistake is not game over");
-		check(s.loseLife(), "third mistake is game over");
+		check(GameState.MAX_LIVES == 5, "the game has 5 lives");
+		for (int i = 1; i < GameState.MAX_LIVES; i++) {
+			check(!s.loseLife(), "mistake " + i + " is not game over");
+		}
+		check(s.loseLife(), "losing the last life is game over");
 		check(s.getLevelsPassed() == 0 && !s.isUnlocked(2), "all levels are locked again");
 		check(s.totalScore() == 0, "score is reset");
 		check(s.getLives() == GameState.MAX_LIVES, "lives are refilled");
@@ -89,15 +91,15 @@ public class GameStateTest {
 		GameState s = new GameState();
 		s.setDifficulty(Difficulty.ADVANCED);
 		s.loseLife();
-		check(s.getLives() == 2, "mistake costs a life");
+		check(s.getLives() == GameState.MAX_LIVES - 1, "mistake costs a life");
 		s.completeLevel(1, 10);
-		check(s.getLives() == 3, "a new level gives a life back");
+		check(s.getLives() == GameState.MAX_LIVES, "a new level gives a life back");
 		s.loseLife();
 		s.completeLevel(1, 10);
-		check(s.getLives() == 2, "replaying a level gives no life back");
+		check(s.getLives() == GameState.MAX_LIVES - 1, "replaying a level gives no life back");
 		s.completeLevel(2, 10);
 		s.completeLevel(3, 10);
-		check(s.getLives() == 3, "lives never go above 3");
+		check(s.getLives() == GameState.MAX_LIVES, "lives never go above the maximum");
 	}
 
 	static void expertNeverGivesLivesBack() {
@@ -105,8 +107,8 @@ public class GameStateTest {
 		s.setDifficulty(Difficulty.EXPERT);
 		s.loseLife();
 		s.completeLevel(1, 10);
-		check(s.getLives() == 2, "Expert gives no lives back");
-		check(Difficulty.EXPERT.secondsPerLevel == 5, "Expert has 5 seconds per level");
+		check(s.getLives() == GameState.MAX_LIVES - 1, "Expert gives no lives back");
+		check(Difficulty.EXPERT.secondsPerLevel == 30, "Expert has 30 seconds per level");
 	}
 
 	static void lockedLevelCannotBeCompleted() {

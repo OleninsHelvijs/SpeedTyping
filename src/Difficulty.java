@@ -4,13 +4,14 @@ enum Difficulty {
 			"Take as much time and as many attempts as you need to complete each level.",
 			false, false, 0),
 	ADVANCED("Advanced",
-			"You start with 3 lives. Each mistake takes one away, and finishing a new level gives one back"
-					+ " (up to 3). Losing all lives locks the levels again.",
+			"You start with " + GameState.MAX_LIVES + " lives. Each mistake takes one away, and finishing a new"
+					+ " level gives one back (up to " + GameState.MAX_LIVES + "). Losing all lives locks the levels again.",
 			true, true, 0),
 	EXPERT("Expert",
-			"3 lives for the whole game and no lives given back. You have 5 seconds to finish each level"
+			GameState.MAX_LIVES + " lives for the whole game and no lives given back. You have "
+					+ GameState.EXPERT_SECONDS + " seconds to finish each level"
 					+ " once you type the first key; running out of time costs a life.",
-			true, false, 5);
+			true, false, GameState.EXPERT_SECONDS);
 
 	final String label;
 	final String description;

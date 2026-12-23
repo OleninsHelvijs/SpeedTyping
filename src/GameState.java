@@ -13,7 +13,9 @@ import java.util.Properties;
  */
 class GameState {
 	static final int LEVEL_COUNT = 10;
-	static final int MAX_LIVES = 3;
+	static final int MAX_LIVES = 5;
+	/** Expert time limit per level, in seconds. */
+	static final int EXPERT_SECONDS = 30;
 	private static final String DIFFICULTY_SETTING = "difficulty";
 
 	private Difficulty difficulty = Difficulty.BEGINNER;

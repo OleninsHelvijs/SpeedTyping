@@ -27,7 +27,7 @@ public class SmokeTest {
 			onEdt(SmokeTest::levelsGetNewKeysEachTime);
 			onEdt(SmokeTest::advancedGameOverLocksLevelsAndTheyUnlockAgain);
 			onEdt(SmokeTest::expertStartsAndTheClockRuns);
-			Thread.sleep(6500);
+			Thread.sleep(Difficulty.EXPERT.secondsPerLevel * 1000L + 1500);
 			onEdt(SmokeTest::expertTimesOut);
 			onEdt(() -> window.dispose());
 			System.out.println("SmokeTest: passed");
@@ -103,10 +103,12 @@ public class SmokeTest {
 	static void advancedGameOverLocksLevelsAndTheyUnlockAgain() {
 		state.setDifficulty(Difficulty.ADVANCED);
 		window.startLevel(3);
-		for (int i = 0; i < 3; i++) {
+		for (int i = 1; i < GameState.MAX_LIVES; i++) {
 			window.typeChar(' ');
 		}
-		check(window.currentLevel().isFinished(), "three mistakes end the level");
+		check(!window.currentLevel().isFinished(), "the level goes on while lives are left");
+		window.typeChar(' ');
+		check(window.currentLevel().isFinished(), "losing the last life ends the level");
 		check(state.getLevelsPassed() == 0 && !state.isUnlocked(2), "game over locks the levels again");
 		window.pressKey(KeyEvent.VK_ESCAPE);
 
@@ -124,7 +126,7 @@ public class SmokeTest {
 	}
 
 	static void expertTimesOut() {
-		check(window.currentLevel().isFinished(), "Expert level ends after 5 seconds");
-		check(state.getLives() == 2, "running out of time costs a life");
+		check(window.currentLevel().isFinished(), "Expert level ends when the time is up");
+		check(state.getLives() == GameState.MAX_LIVES - 1, "running out of time costs a life");
 	}
 }

@@ -38,8 +38,8 @@ In Eclipse, import the project and run `SpeedTyping` (`src` and `Launcher_BG` ar
 | Difficulty | Rules |
 |---|---|
 | Beginner | No lives and no time limit. |
-| Advanced | 3 lives. A mistake costs a life; finishing a new level gives one back (up to 3). Losing all lives locks the levels again. |
-| Expert | 3 lives for the whole game, no lives given back, 5 seconds per level once you start typing. |
+| Advanced | 5 lives. A mistake costs a life; finishing a new level gives one back (up to 5). Losing all lives locks the levels again. |
+| Expert | 5 lives for the whole game, no lives given back, 30 seconds per level once you start typing. |
 
 Points: +1 for each correct key, -1 for each mistake. Your total is the sum of your best score on each level,
 so replaying a level can raise it but never counts twice. The chosen difficulty is saved in
