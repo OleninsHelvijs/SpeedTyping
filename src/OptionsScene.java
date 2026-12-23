@@ -173,7 +173,8 @@ final class OptionsScene extends Scene {
 		louder.place(right + colW - 54, py + 214, 54, 54);
 		drawVolume(g, right + 232, py + 214, colW - 232 - 68, 54);
 		if (!window.isSoundAvailable()) {
-			note(g, "(no sound device found)", right + 220, py + 200);
+			g.setFont(Draw.bold(22));
+			note(g, "(no sound device found)", right + Draw.width(g, "Background sound") + 14, py + 200);
 		}
 
 		label(g, "Sound effects", right, py + 300);

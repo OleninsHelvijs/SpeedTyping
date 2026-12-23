@@ -17,7 +17,6 @@ import java.awt.event.MouseWheelEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -145,7 +144,7 @@ class GameWindow extends JFrame {
 		g.scale(scale, scale);
 		Draw.setHighContrast(state.isHighContrast());
 		current.paint(g, width / scale, height / scale);
-		drawToasts(g, width / scale);
+		drawToasts(g, width / scale, height / scale);
 	}
 
 	private void frame() {
@@ -165,18 +164,19 @@ class GameWindow extends JFrame {
 		if (current != null) {
 			current.update(dt);
 		}
-		for (Iterator<double[]> it = toasts.iterator(); it.hasNext();) {
-			double[] toast = it.next();
+		// Trophy banners show one at a time.
+		if (!toasts.isEmpty()) {
+			double[] toast = toasts.get(0);
 			toast[0] += dt;
 			if (toast[0] > TOAST_SECONDS) {
-				it.remove();
+				toasts.remove(0);
 			}
 		}
 	}
 
 	// ---- Sound effects and trophy banners ------------------------------------------------------
 
-	private static final double TOAST_SECONDS = 4.5;
+	private static final double TOAST_SECONDS = 3.2;
 
 	void sfx(Sfx kind) {
 		sfx(kind, 1);
@@ -188,43 +188,43 @@ class GameWindow extends JFrame {
 
 	/** Pops up a banner for a trophy just won. */
 	void announce(Achievement achievement) {
-		toasts.add(new double[] { -0.4 * toasts.size(), achievement.ordinal() });
+		toasts.add(new double[] { 0, achievement.ordinal() });
 		sfx(Sfx.FANFARE, 1.5);
 	}
 
-	/** Banners slide in at the top right, one under the other, and slide out again. */
-	private void drawToasts(Graphics2D g, double w) {
-		double y = 24;
-		for (double[] toast : toasts) {
-			double t = toast[0];
-			if (t < 0) {
-				continue;
-			}
-			double in = 1 - Math.pow(1 - Math.min(1, t / 0.35), 3);
-			double out = Math.max(0, (t - (TOAST_SECONDS - 0.4)) / 0.4);
-			double shown = in - out;
-			if (shown <= 0) {
-				continue;
-			}
-			double bw = 540;
-			double bh = 92;
-			double x = w - (bw + 24) * shown;
-			Achievement a = Achievement.values()[(int) toast[1]];
-			Draw.panel(g, x + 3, y + 6, bw, bh, 30, new Color(0, 0, 0, 80));
-			Draw.panel(g, x, y, bw, bh, 30, new Color(24, 22, 40, 240));
-			Draw.outline(g, x, y, bw, bh, 30, Draw.GOLD, 3f);
-			Draw.trophy(g, x + 50, y + bh / 2, 52, Draw.GOLD, new Color(150, 100, 0));
-			g.setFont(Draw.bold(17));
-			g.setColor(Draw.GOLD);
-			g.drawString("TROPHY WON", (float) (x + 96), (float) (y + 30));
-			g.setFont(Draw.heavy(26));
-			g.setColor(Color.WHITE);
-			g.drawString(a.title, (float) (x + 96), (float) (y + 60));
-			g.setFont(Draw.text(17));
-			g.setColor(new Color(215, 220, 232));
-			g.drawString(a.description, (float) (x + 96), (float) (y + 82));
-			y += bh + 14;
+	/** The banner slides up at the bottom of the screen, below the results panel, and slides away again. */
+	private void drawToasts(Graphics2D g, double w, double h) {
+		if (toasts.isEmpty()) {
+			return;
 		}
+		double[] toast = toasts.get(0);
+		double t = toast[0];
+		double in = 1 - Math.pow(1 - Math.min(1, t / 0.3), 3);
+		double out = Math.max(0, (t - (TOAST_SECONDS - 0.3)) / 0.3);
+		double shown = in - out;
+		if (shown <= 0) {
+			return;
+		}
+		Achievement a = Achievement.values()[(int) toast[1]];
+		double bh = 84;
+		g.setFont(Draw.text(17));
+		double bw = Math.max(460, Math.max(Draw.width(g, a.description), Draw.width(g, a.title) * 1.6) + 130);
+		double x = w / 2 - bw / 2;
+		double y = h - (bh + 18) * shown;
+		Draw.panel(g, x + 3, y + 6, bw, bh, 30, new Color(0, 0, 0, 80));
+		Draw.panel(g, x, y, bw, bh, 30, new Color(24, 22, 40, 240));
+		Draw.outline(g, x, y, bw, bh, 30, Draw.GOLD, 3f);
+		Draw.trophy(g, x + 48, y + bh / 2, 48, Draw.GOLD, new Color(150, 100, 0));
+		g.setFont(Draw.bold(16));
+		g.setColor(Draw.GOLD);
+		String more = toasts.size() > 1 ? "   +" + (toasts.size() - 1) + " more" : "";
+		g.drawString("TROPHY WON" + more, (float) (x + 92), (float) (y + 26));
+		g.setFont(Draw.heavy(24));
+		g.setColor(Color.WHITE);
+		g.drawString(a.title, (float) (x + 92), (float) (y + 54));
+		g.setFont(Draw.text(17));
+		g.setColor(new Color(215, 220, 232));
+		g.drawString(a.description, (float) (x + 92), (float) (y + 75));
 	}
 
 	// ---- Screens -------------------------------------------------------------------------------

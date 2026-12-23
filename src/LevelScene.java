@@ -261,7 +261,8 @@ final class LevelScene extends Scene {
 		boolean firstTime = !state.isCompleted(level.number);
 		state.completeLevel(level.number, earned, stars);
 		accuracy = (int) Math.round(100.0 * position / (position + mistakes));
-		perMinute = elapsed > 0.2 ? (int) Math.round(position * 60 / elapsed) : 0;
+		// Speed counts the keys after the first one, since the clock starts with the first key.
+		perMinute = elapsed >= 0.5 ? (int) Math.round((position - 1) * 60 / elapsed) : 0;
 		state.recordRun(perMinute, accuracy);
 		if (ghost != null) {
 			ghostDifference = ghost[ghost.length - 1] - elapsed;
@@ -564,7 +565,6 @@ final class LevelScene extends Scene {
 			Stickman.draw(field, runnerX - camera, groundY, 1.4, phase, lift, tilt, level.theme.dark, pose, poseTime,
 					outfit);
 			drawParticles(field, camera);
-			drawPopups(field, camera);
 		} finally {
 			field.dispose();
 		}
@@ -576,6 +576,7 @@ final class LevelScene extends Scene {
 			g.draw(new Rectangle2D.Double(0, 0, w, h));
 		}
 		drawHud(g, w, h);
+		drawPopups(g, w);
 		if (shake > 0) {
 			g.setColor(Draw.alpha(Draw.RED, (int) (170 * shake / SHAKE_SECONDS)));
 			g.setStroke(new BasicStroke(28f));
@@ -670,8 +671,8 @@ final class LevelScene extends Scene {
 			faded.dispose();
 		}
 		g.setFont(Draw.bold(17));
-		g.setColor(new Color(255, 255, 255, 170));
-		Draw.centered(g, "your best", ghostX - camera, groundY - 158);
+		g.setColor(new Color(255, 255, 255, 190));
+		Draw.centered(g, "your best", ghostX - camera, groundY + 48);
 	}
 
 	private void drawParticles(Graphics2D g, double camera) {
@@ -687,18 +688,22 @@ final class LevelScene extends Scene {
 		}
 	}
 
-	private void drawPopups(Graphics2D g, double camera) {
+	/** Streak messages rise from under the top bar, between it and the characters. */
+	private void drawPopups(Graphics2D g, double w) {
 		g.setFont(Draw.heavy(34));
 		for (Popup p : popups) {
-			double rise = p.age * 60;
-			int alpha = (int) (255 * Math.min(1, (1.3 - p.age) / 0.4));
-			Color gold = Draw.alpha(Draw.GOLD, alpha);
-			double x = p.x - camera - Draw.width(g, p.text) / 2;
-			double y = groundY - 190 - rise;
-			g.setColor(new Color(0, 0, 0, alpha / 2));
-			g.drawString(p.text, (float) (x + 3), (float) (y + 3));
-			g.setColor(gold);
-			g.drawString(p.text, (float) x, (float) y);
+			double rise = p.age * 30;
+			int alpha = (int) (255 * Math.max(0, Math.min(1, (1.3 - p.age) / 0.4)));
+			double grow = 1 + 0.25 * Math.max(0, 1 - p.age * 5);
+			Graphics2D big = (Graphics2D) g.create();
+			big.translate(w / 2, rowY - tile * 0.8 - 14 - rise);
+			big.scale(grow, grow);
+			double x = -Draw.width(big, p.text) / 2;
+			big.setColor(new Color(0, 0, 0, alpha / 2));
+			big.drawString(p.text, (float) (x + 3), 3f);
+			big.setColor(Draw.alpha(Draw.GOLD, alpha));
+			big.drawString(p.text, (float) x, 0f);
+			big.dispose();
 		}
 	}
 

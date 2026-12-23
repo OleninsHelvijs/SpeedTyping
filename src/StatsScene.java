@@ -92,7 +92,7 @@ final class StatsScene extends Scene {
 		}
 
 		double chartW = inner * 0.47;
-		label(g, "Speed on your latest levels (characters a minute)", left, py + 214);
+		label(g, "Characters a minute, latest levels", left, py + 214);
 		drawChart(g, runs, left, py + 228, chartW, 300);
 
 		double kx = left + chartW + 40;

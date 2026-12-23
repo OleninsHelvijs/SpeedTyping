@@ -60,10 +60,10 @@ final class TrophiesScene extends Scene {
 		Achievement[] all = Achievement.values();
 		double gap = 14;
 		double cw = (inner - gap * (COLUMNS - 1)) / COLUMNS;
-		double chh = 150;
+		double chh = 158;
 		for (int i = 0; i < all.length; i++) {
 			double cx = left + (i % COLUMNS) * (cw + gap);
-			double cy = py + 96 + (i / COLUMNS) * (chh + gap);
+			double cy = py + 90 + (i / COLUMNS) * (chh + 10);
 			drawTrophy(g, all[i], cx, cy, cw, chh, i);
 		}
 
@@ -95,7 +95,7 @@ final class TrophiesScene extends Scene {
 		g.setColor(new Color(205, 210, 222));
 		List<String> lines = Draw.wrap(g, a.description, w - 18);
 		for (int k = 0; k < lines.size() && k < 3; k++) {
-			Draw.centered(g, lines.get(k), x + w / 2, y + 112 + k * 17);
+			Draw.centered(g, lines.get(k), x + w / 2, y + 114 + k * 17);
 		}
 	}
 }
