@@ -32,7 +32,7 @@ class LevelPanel extends BackgroundPanel implements GameScreen {
 	private final transient List<Character> keys;
 
 	private final JLabel[] keyLabels;
-	private final JLabel character = new JLabel(Assets.icon("rsz_stman.png"));
+	private final StickmanRunner runner = new StickmanRunner();
 	private final JLabel[] hearts = new JLabel[GameState.MAX_LIVES];
 	private final JLabel timeLabel;
 	private final JLabel pointsLabel;
@@ -89,8 +89,8 @@ class LevelPanel extends BackgroundPanel implements GameScreen {
 		backButton.setVisible(false);
 		add(backButton);
 
-		character.setBounds(xFor(0), CHARACTER_Y, 100, 100);
-		add(character);
+		runner.placeAt(xFor(0), CHARACTER_Y);
+		add(runner);
 
 		for (int i = 0; i < hearts.length; i++) {
 			hearts[i] = new JLabel(Assets.icon("Lifes.png", 95, 95));
@@ -140,7 +140,7 @@ class LevelPanel extends BackgroundPanel implements GameScreen {
 		if (position == keyLabels.length) {
 			complete();
 		} else {
-			character.setLocation(xFor(position), CHARACTER_Y);
+			runner.moveTo(xFor(position));
 		}
 		showKeys();
 		showPoints();
@@ -196,7 +196,8 @@ class LevelPanel extends BackgroundPanel implements GameScreen {
 	private void finish(String title, String detail) {
 		finished = true;
 		countdown.stop();
-		character.setVisible(false);
+		runner.stop();
+		runner.setVisible(false);
 		messageLabel.setText(title);
 		resultLabel.setText(detail);
 		backButton.setVisible(true);
@@ -209,9 +210,10 @@ class LevelPanel extends BackgroundPanel implements GameScreen {
 		window.showLevelSelect();
 	}
 
-	/** Stops the countdown; called when the level is closed. */
+	/** Stops the countdown and the runner; called when the level is closed. */
 	void stop() {
 		countdown.stop();
+		runner.stop();
 	}
 
 	private void showKeys() {
@@ -252,5 +254,9 @@ class LevelPanel extends BackgroundPanel implements GameScreen {
 
 	List<Character> keys() {
 		return keys;
+	}
+
+	StickmanRunner runner() {
+		return runner;
 	}
 }

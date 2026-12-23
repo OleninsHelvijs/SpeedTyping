@@ -25,6 +25,9 @@ public class SmokeTest {
 			});
 			onEdt(SmokeTest::playEveryLevelOnBeginner);
 			onEdt(SmokeTest::levelsGetNewKeysEachTime);
+			onEdt(SmokeTest::runnerAnimatesAndFollowsTheKeys);
+			Thread.sleep(1500);
+			onEdt(SmokeTest::runnerArrived);
 			onEdt(SmokeTest::advancedGameOverLocksLevelsAndTheyUnlockAgain);
 			onEdt(SmokeTest::expertStartsAndTheClockRuns);
 			Thread.sleep(Difficulty.EXPERT.secondsPerLevel * 1000L + 1500);
@@ -116,6 +119,24 @@ public class SmokeTest {
 		typeLevel();
 		check(state.isUnlocked(2), "level 2 unlocks again after game over (issue #14)");
 		window.pressKey(KeyEvent.VK_ESCAPE);
+	}
+
+	/** The stick figure is animated and runs to the next key after a correct key. */
+	static void runnerAnimatesAndFollowsTheKeys() throws Exception {
+		window.startLevel(1);
+		StickmanRunner runner = window.currentLevel().runner();
+		check(runner.isAnimating(), "the runner is animated while the level is on screen");
+		int start = runner.getX();
+		window.typeChar(window.currentLevel().keys().get(0));
+		check(runner.targetX() > start, "a correct key sends the runner to the next key");
+	}
+
+	static void runnerArrived() {
+		StickmanRunner runner = window.currentLevel().runner();
+		check(runner.framesDrawn() > 5, "the runner animation ticks, frames: " + runner.framesDrawn());
+		check(runner.getX() == runner.targetX(), "the runner reaches the next key");
+		window.pressKey(KeyEvent.VK_ESCAPE);
+		check(!runner.isAnimating(), "leaving the level stops the runner");
 	}
 
 	static void expertStartsAndTheClockRuns() {

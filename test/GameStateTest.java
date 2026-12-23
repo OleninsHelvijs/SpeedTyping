@@ -143,7 +143,7 @@ public class GameStateTest {
 			check(GameStateTest.class.getResource("/" + level.background) != null,
 					"background " + level.background + " exists (issue #12)");
 		}
-		for (String picture : new String[] { "Launcher_BG.jpg", "profile_BG.jpg", "Lifes.png", "rsz_stman.png" }) {
+		for (String picture : new String[] { "Launcher_BG.jpg", "profile_BG.jpg", "Lifes.png" }) {
 			check(GameStateTest.class.getResource("/" + picture) != null, picture + " exists");
 		}
 	}
