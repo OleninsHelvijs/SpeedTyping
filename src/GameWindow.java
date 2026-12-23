@@ -16,6 +16,8 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.Timer;
@@ -41,6 +43,11 @@ class GameWindow extends JFrame {
 	private final transient MenuScene menu;
 	private final transient OptionsScene options;
 	private final transient LevelSelectScene levelSelect;
+	private final transient StatsScene stats;
+	private final transient TrophiesScene trophies;
+	private final transient WardrobeScene wardrobe;
+	/** Trophy banners on screen: {seconds shown, achievement ordinal}. */
+	private final transient List<double[]> toasts = new ArrayList<>();
 	private transient Scene current;
 	private transient LevelScene currentLevel;
 	private final transient Sound sound = new Sound();
@@ -105,6 +112,10 @@ class GameWindow extends JFrame {
 		menu = new MenuScene(this, state);
 		options = new OptionsScene(this, state);
 		levelSelect = new LevelSelectScene(this, state);
+		stats = new StatsScene(this, state);
+		trophies = new TrophiesScene(this, state);
+		wardrobe = new WardrobeScene(this, state);
+		Draw.setHighContrast(state.isHighContrast());
 
 		setContentPane(view);
 		setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
@@ -131,19 +142,89 @@ class GameWindow extends JFrame {
 		g.setRenderingHint(RenderingHints.KEY_FRACTIONALMETRICS, RenderingHints.VALUE_FRACTIONALMETRICS_ON);
 		g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
 		g.scale(scale, scale);
+		Draw.setHighContrast(state.isHighContrast());
 		current.paint(g, width / scale, height / scale);
+		drawToasts(g, width / scale, height / scale);
 	}
 
 	private void frame() {
 		long now = System.nanoTime();
 		double dt = lastFrame == 0 ? 0 : Math.min(0.1, (now - lastFrame) / 1e9);
 		lastFrame = now;
+		tick(dt);
 		if (current != null) {
-			current.update(dt);
 			sound.play(current.ambience());
 		}
-		sound.setVolume(state.isSoundOn(), state.getVolume());
+		sound.setVolume(state.isSoundOn(), state.isEffectsOn(), state.getVolume());
 		view.repaint();
+	}
+
+	/** Moves the current screen and the trophy banners on by dt seconds. */
+	private void tick(double dt) {
+		if (current != null) {
+			current.update(dt);
+		}
+		// Trophy banners show one at a time.
+		if (!toasts.isEmpty()) {
+			double[] toast = toasts.get(0);
+			toast[0] += dt;
+			if (toast[0] > TOAST_SECONDS) {
+				toasts.remove(0);
+			}
+		}
+	}
+
+	// ---- Sound effects and trophy banners ------------------------------------------------------
+
+	private static final double TOAST_SECONDS = 3.2;
+
+	void sfx(Sfx kind) {
+		sfx(kind, 1);
+	}
+
+	void sfx(Sfx kind, double pitch) {
+		sound.effect(kind, pitch);
+	}
+
+	/** Pops up a banner for a trophy just won. */
+	void announce(Achievement achievement) {
+		toasts.add(new double[] { 0, achievement.ordinal() });
+		sfx(Sfx.FANFARE, 1.5);
+	}
+
+	/** The banner slides up at the bottom of the screen, below the results panel, and slides away again. */
+	private void drawToasts(Graphics2D g, double w, double h) {
+		if (toasts.isEmpty()) {
+			return;
+		}
+		double[] toast = toasts.get(0);
+		double t = toast[0];
+		double in = 1 - Math.pow(1 - Math.min(1, t / 0.3), 3);
+		double out = Math.max(0, (t - (TOAST_SECONDS - 0.3)) / 0.3);
+		double shown = in - out;
+		if (shown <= 0) {
+			return;
+		}
+		Achievement a = Achievement.values()[(int) toast[1]];
+		double bh = 84;
+		g.setFont(Draw.text(17));
+		double bw = Math.max(460, Math.max(Draw.width(g, a.description), Draw.width(g, a.title) * 1.6) + 130);
+		double x = w / 2 - bw / 2;
+		double y = h - (bh + 18) * shown;
+		Draw.panel(g, x + 3, y + 6, bw, bh, 30, new Color(0, 0, 0, 80));
+		Draw.panel(g, x, y, bw, bh, 30, new Color(24, 22, 40, 240));
+		Draw.outline(g, x, y, bw, bh, 30, Draw.GOLD, 3f);
+		Draw.trophy(g, x + 48, y + bh / 2, 48, Draw.GOLD, new Color(150, 100, 0));
+		g.setFont(Draw.bold(16));
+		g.setColor(Draw.GOLD);
+		String more = toasts.size() > 1 ? "   +" + (toasts.size() - 1) + " more" : "";
+		g.drawString("TROPHY WON" + more, (float) (x + 92), (float) (y + 26));
+		g.setFont(Draw.heavy(24));
+		g.setColor(Color.WHITE);
+		g.drawString(a.title, (float) (x + 92), (float) (y + 54));
+		g.setFont(Draw.text(17));
+		g.setColor(new Color(215, 220, 232));
+		g.drawString(a.description, (float) (x + 92), (float) (y + 75));
 	}
 
 	// ---- Screens -------------------------------------------------------------------------------
@@ -160,6 +241,18 @@ class GameWindow extends JFrame {
 		switchTo(levelSelect);
 	}
 
+	void showStats() {
+		switchTo(stats);
+	}
+
+	void showTrophies() {
+		switchTo(trophies);
+	}
+
+	void showWardrobe() {
+		switchTo(wardrobe);
+	}
+
 	void startLevel(int number) {
 		LevelScene level = new LevelScene(this, state, LevelDefinition.get(number));
 		currentLevel = level;
@@ -167,6 +260,9 @@ class GameWindow extends JFrame {
 	}
 
 	private void switchTo(Scene scene) {
+		if (current != null) {
+			current.onHide();
+		}
 		current = scene;
 		if (!(scene instanceof LevelScene)) {
 			currentLevel = null;
@@ -182,6 +278,10 @@ class GameWindow extends JFrame {
 
 	/** Stops the clock and the sound, and closes the window. */
 	void shutdown() {
+		if (current != null) {
+			current.onHide();
+		}
+		state.saveNow();
 		frameTimer.stop();
 		sound.close();
 		KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(keyDispatcher);
@@ -260,7 +360,9 @@ class GameWindow extends JFrame {
 				return true;
 			}
 			if (e.getKeyCode() == KeyEvent.VK_F9) {
-				state.setSoundOn(!state.isSoundOn());
+				boolean on = !(state.isSoundOn() || state.isEffectsOn());
+				state.setSoundOn(on);
+				state.setEffectsOn(on);
 				return true;
 			}
 			return current.keyPressed(e);
@@ -299,8 +401,12 @@ class GameWindow extends JFrame {
 	/** Moves the game clock on by the given number of seconds, without waiting. */
 	void advance(double seconds) {
 		for (double t = 0; t < seconds; t += 0.02) {
-			current.update(0.02);
+			tick(0.02);
 		}
+	}
+
+	int toastsShowing() {
+		return toasts.size();
 	}
 
 	/** Draws the current screen as it would look on a monitor of the given size. */

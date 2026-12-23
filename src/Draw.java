@@ -16,12 +16,18 @@ import java.util.Set;
 /** Drawing helpers shared by every screen: fonts, text, panels and small icons. */
 final class Draw {
 	static final Color INK = new Color(30, 34, 48);
-	/** Dark see-through background for text, so it reads on any theme. */
-	static final Color CHIP = new Color(12, 16, 30, 175);
 	static final Color GOLD = new Color(255, 196, 40);
-	static final Color RED = new Color(228, 48, 64);
-	static final Color GREEN = new Color(64, 178, 88);
 	static final Color SOFT_WHITE = new Color(255, 255, 255, 215);
+	static final Color YELLOW = new Color(250, 204, 40);
+
+	// These change with the high-contrast setting (see setHighContrast).
+	/** Dark see-through background for text, so it reads on any theme. */
+	static Color CHIP = new Color(12, 16, 30, 175);
+	/** Mistakes and danger. */
+	static Color RED = new Color(228, 48, 64);
+	/** Done and good. */
+	static Color GREEN = new Color(64, 178, 88);
+	private static boolean highContrast;
 
 	private static final Set<String> FAMILIES = new HashSet<>(
 			Arrays.asList(GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()));
@@ -33,6 +39,21 @@ final class Draw {
 			Font.BOLD, 12);
 
 	private Draw() {
+	}
+
+	/**
+	 * High contrast: solid black panels, and blue and orange instead of green and red, so the
+	 * colours can be told apart with the common kinds of colour blindness.
+	 */
+	static void setHighContrast(boolean on) {
+		highContrast = on;
+		CHIP = on ? new Color(0, 0, 0, 235) : new Color(12, 16, 30, 175);
+		RED = on ? new Color(230, 120, 0) : new Color(228, 48, 64);
+		GREEN = on ? new Color(0, 114, 178) : new Color(64, 178, 88);
+	}
+
+	static boolean isHighContrast() {
+		return highContrast;
 	}
 
 	/** The first font family installed on this computer; the last name is the fallback. */
@@ -160,6 +181,63 @@ final class Draw {
 		g.fill(new RoundRectangle2D.Double(cx - size * 0.5, cy - size * 0.1, size, size * 0.75, size * 0.2, size * 0.2));
 		g.setStroke(new BasicStroke((float) (size * 0.14)));
 		g.draw(new Arc2D.Double(cx - size * 0.32, cy - size * 0.6, size * 0.64, size * 0.9, 0, 180, Arc2D.OPEN));
+	}
+
+	/** A trophy cup. */
+	static void trophy(Graphics2D g, double cx, double cy, double size, Color color, Color edge) {
+		double s = size;
+		Path2D cup = new Path2D.Double();
+		cup.moveTo(cx - 0.36 * s, cy - 0.42 * s);
+		cup.lineTo(cx + 0.36 * s, cy - 0.42 * s);
+		cup.curveTo(cx + 0.36 * s, cy + 0.02 * s, cx + 0.18 * s, cy + 0.16 * s, cx + 0.06 * s, cy + 0.18 * s);
+		cup.lineTo(cx + 0.06 * s, cy + 0.32 * s);
+		cup.lineTo(cx + 0.24 * s, cy + 0.42 * s);
+		cup.lineTo(cx - 0.24 * s, cy + 0.42 * s);
+		cup.lineTo(cx - 0.06 * s, cy + 0.32 * s);
+		cup.lineTo(cx - 0.06 * s, cy + 0.18 * s);
+		cup.curveTo(cx - 0.18 * s, cy + 0.16 * s, cx - 0.36 * s, cy + 0.02 * s, cx - 0.36 * s, cy - 0.42 * s);
+		cup.closePath();
+		g.setStroke(new BasicStroke((float) Math.max(2, s * 0.07), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		g.setColor(color);
+		g.draw(new Arc2D.Double(cx - 0.52 * s, cy - 0.36 * s, 0.34 * s, 0.34 * s, 90, 180, Arc2D.OPEN));
+		g.draw(new Arc2D.Double(cx + 0.18 * s, cy - 0.36 * s, 0.34 * s, 0.34 * s, 270, 180, Arc2D.OPEN));
+		g.fill(cup);
+		g.setColor(edge);
+		g.setStroke(new BasicStroke((float) Math.max(1.2, s * 0.04), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		g.draw(cup);
+	}
+
+	/** A flame, for the streak counter. heat 0 is a small yellow flame, 1 a big red one. */
+	static void flame(Graphics2D g, double cx, double bottom, double size, double heat, double time) {
+		double flicker = 1 + 0.08 * Math.sin(time * 23) + 0.05 * Math.sin(time * 37);
+		double h = size * (0.8 + 0.4 * heat) * flicker;
+		double w = size * 0.62;
+		Path2D outer = new Path2D.Double();
+		outer.moveTo(cx, bottom);
+		outer.curveTo(cx - w, bottom, cx - w * 0.7, bottom - h * 0.55, cx - w * 0.1, bottom - h);
+		outer.curveTo(cx + w * 0.1, bottom - h * 0.6, cx + w * 0.9, bottom - h * 0.55, cx + w * 0.5, bottom - h * 0.2);
+		outer.curveTo(cx + w * 0.4, bottom - h * 0.05, cx + w * 0.2, bottom, cx, bottom);
+		outer.closePath();
+		g.setColor(mix(new Color(255, 190, 40), new Color(240, 60, 30), heat));
+		g.fill(outer);
+		Path2D inner = new Path2D.Double();
+		inner.moveTo(cx, bottom);
+		inner.curveTo(cx - w * 0.45, bottom, cx - w * 0.3, bottom - h * 0.35, cx, bottom - h * 0.55);
+		inner.curveTo(cx + w * 0.35, bottom - h * 0.3, cx + w * 0.35, bottom, cx, bottom);
+		inner.closePath();
+		g.setColor(new Color(255, 240, 160));
+		g.fill(inner);
+	}
+
+	/** A tick mark. */
+	static void check(Graphics2D g, double cx, double cy, double size, Color color) {
+		Path2D p = new Path2D.Double();
+		p.moveTo(cx - size * 0.4, cy);
+		p.lineTo(cx - size * 0.1, cy + size * 0.3);
+		p.lineTo(cx + size * 0.45, cy - size * 0.35);
+		g.setColor(color);
+		g.setStroke(new BasicStroke((float) (size * 0.16), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		g.draw(p);
 	}
 
 	static Color alpha(Color c, int a) {
