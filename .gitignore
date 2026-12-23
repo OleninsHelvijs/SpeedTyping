@@ -1,0 +1,12 @@
+# Build output
+bin/
+out/
+test-out/
+dist/
+pkg/
+*.class
+*.jar
+
+# Eclipse workspace and logs
+.metadata/
+*.log
