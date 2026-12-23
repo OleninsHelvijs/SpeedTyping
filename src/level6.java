@@ -18,12 +18,13 @@ public class level6 implements KeyListener, ActionListener, Runnable {
 	JFrame gameFrame = new JFrame();
 	public final int WIDTH = 1200, HEIGHT = 760;
 	public String displayString = "";
-	public JLabel displayLabel, l1, l2, l3, l4, l5, l6, l7, l8, l9, l0, ltime;
+	public JLabel displayLabel, l1, l2, l3, l4, l5, l6, l7, l8, l9, l0, ltime, ScoreLabel;
 	protected JLabel life1 = new JLabel(new ImageIcon(getClass().getResource("Lifes.png")));
 	protected JLabel life2 = new JLabel(new ImageIcon(getClass().getResource("Lifes.png")));
 	protected JLabel life3 = new JLabel(new ImageIcon(getClass().getResource("Lifes.png")));
 	public JLabel character = new JLabel(new ImageIcon(getClass().getResource("rsz_stman.png")));
 	public int keyspressed = 0;
+	public int points = 0; // points earned in this attempt
 	public int spresseed = 0;
 	public final Timer timer = new Timer();
 	public boolean runB = true;
@@ -32,10 +33,6 @@ public class level6 implements KeyListener, ActionListener, Runnable {
 	public boolean acceptInput = true;
 
 	public level6() {
-
-		if (startUp.Dificulty == 1) {
-			startUp.LifesRemaining = 999;
-		}
 
 		gameFrame.setTitle("Speed Typing Alpha");
 		gameFrame.setSize(WIDTH, HEIGHT);
@@ -135,6 +132,14 @@ public class level6 implements KeyListener, ActionListener, Runnable {
 		displayLabel.setForeground(Color.RED.darker());
 		backgroundPic.add(displayLabel);
 
+		// Label for score
+		ScoreLabel = new JLabel("");
+		ScoreLabel.setSize(600, 80);
+		ScoreLabel.setLocation(330, 450);
+		ScoreLabel.setFont(new Font("Arial", 3, 70));
+		ScoreLabel.setForeground(Color.RED.darker());
+		backgroundPic.add(ScoreLabel);
+
 		btnBack = new JButton("Back");
 		btnBack.setSize(200, 40);
 		btnBack.setLocation(470, 400);
@@ -179,23 +184,26 @@ public class level6 implements KeyListener, ActionListener, Runnable {
 		if (acceptInput) {
 			if (ke.getKeyCode() == KeyEvent.VK_K && keyspressed == 0) {
 				character.setLocation(200, 550);
-				if (runB = true && startUp.Dificulty == 3) {
+				if (runB && startUp.Dificulty == 3) {
 					run();
 					runB = false;
 				}
 				keyspressed++;
+				points++;
 			} else
 
 			if (ke.getKeyCode() == KeyEvent.VK_Q && keyspressed == 1) {
 				character.setLocation(300, 550);
 
 				keyspressed++;
+				points++;
 			} else
 
 			if (ke.getKeyCode() == KeyEvent.VK_9 && keyspressed == 2) {
 				character.setLocation(400, 550);
 
 				keyspressed++;
+				points++;
 				spresseed++;
 			} else
 
@@ -203,55 +211,57 @@ public class level6 implements KeyListener, ActionListener, Runnable {
 				character.setLocation(500, 550);
 
 				keyspressed++;
+				points++;
 			} else if (ke.getKeyCode() == KeyEvent.VK_Z && keyspressed == 4) {
 				character.setLocation(600, 550);
 
 				keyspressed++;
+				points++;
 			} else if (ke.getKeyCode() == KeyEvent.VK_M && keyspressed == 5) {
 				character.setLocation(700, 550);
 
 				keyspressed++;
+				points++;
 			} else if (ke.getKeyCode() == KeyEvent.VK_A && keyspressed == 6) {
 				character.setLocation(800, 550);
 
 				keyspressed++;
+				points++;
 			} else if (ke.getKeyCode() == KeyEvent.VK_C && keyspressed == 7) {
 				character.setLocation(900, 550);
 
 				keyspressed++;
+				points++;
 			} else if (ke.getKeyCode() == KeyEvent.VK_K && keyspressed == 8) {
 				character.setLocation(1000, 550);
 
 				keyspressed++;
+				points++;
 			} else if (ke.getKeyCode() == KeyEvent.VK_J && keyspressed == 9) {
 				character.setLocation(1100, 550);
 
 				keyspressed++;
+				points++;
 			} else if (ke.getKeyCode() != KeyEvent.VK_ESCAPE) {
-				startUp.LifesRemaining--;
-				DisplayLife();
+				points--;
+				if (startUp.Dificulty > 1) { // Beginner has unlimited attempts
+					startUp.LifesRemaining--;
+					DisplayLife();
+				}
 			}
 			if (keyspressed == 10) {
 				timer.cancel();
 				acceptInput = false;
 				character.setVisible(false);
 				displayLabel.setText("Level Complete");
+				VarCheck.completeLevel(6, points);
+				ScoreLabel.setText("Score: " + Math.max(points, 0) + " (total " + startUp.Score + ")");
 				btnBack.setVisible(true);
 			}
 		}
 	}
 
 	public void goback() {
-		if (VarCheck.disableCount == 5 && keyspressed > 9) {
-			VarCheck.levelspassed++;
-			VarCheck.disableCount++;
-			if (startUp.LifesRemaining < 3) {
-				startUp.LifesRemaining++;
-			}
-		}
-		if (startUp.LifesRemaining < 0) {
-			startUp.LifesRemaining = 0;
-		}
 		timer.cancel();
 		gameFrame.setVisible(false);
 		new levelCheck();
@@ -307,12 +317,13 @@ public class level6 implements KeyListener, ActionListener, Runnable {
 			}
 			if (startUp.LifesRemaining == 0) {
 				life1.setVisible(false);
-
+				timer.cancel();
+				acceptInput = false;
+				character.setVisible(false);
 				displayLabel.setText("Level Failed");
+				ScoreLabel.setText("Final score: " + startUp.Score);
 				btnBack.setVisible(true);
-				startUp.KeysInputCount = 0;
-				VarCheck.levelspassed = 0;
-				startUp.LifesRemaining = 3;
+				VarCheck.resetProgress();
 			}
 			gameFrame.repaint();
 

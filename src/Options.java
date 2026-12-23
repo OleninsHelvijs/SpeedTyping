@@ -155,6 +155,7 @@ public class Options extends JFrame implements ActionListener,KeyListener {
 		}
 		
 		if (ev.getSource()==save) {
+			saveSettings();
 			goback();
 		}
 		if (ev.getSource()==easy) {
@@ -187,6 +188,15 @@ public class Options extends JFrame implements ActionListener,KeyListener {
 	@Override
 	public void keyTyped(KeyEvent arg0) {	
 	}
+	// Remembers the chosen difficulty for the next launch (read back in startUp.loadSettings)
+	private void saveSettings() {
+		try (FileWriter writer = new FileWriter(startUp.CONFIG_FILE)) {
+			writer.write("difficulty=" + startUp.Dificulty + System.lineSeparator());
+		} catch (IOException e) {
+			textArea1.setText("<html>Could not save settings: " + e.getMessage() + "</html>");
+		}
+	}
+
 	public void goback()  {
 		try {
 			new startUp();

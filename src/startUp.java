@@ -4,6 +4,8 @@ import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -28,7 +30,9 @@ public class startUp extends JFrame implements ActionListener {
 	public static int LifesRemaining = 3;
 	public static int KeysInputCount = 0;
 	public static boolean isLevelFinished = false;
+	public static final String CONFIG_FILE = "config.txt";
 	public static void main(String[] args)  {
+		loadSettings();
 		try {
 			new startUp();
 		} catch (IOException e) {
@@ -36,6 +40,22 @@ public class startUp extends JFrame implements ActionListener {
 			e.printStackTrace();
 		}
 
+	}
+
+	// Reads the difficulty saved from the Options screen; keeps the default if there is none
+	static void loadSettings() {
+		try {
+			for (String line : Files.readAllLines(Paths.get(CONFIG_FILE))) {
+				if (line.startsWith("difficulty=")) {
+					int value = Integer.parseInt(line.substring("difficulty=".length()).trim());
+					if (value >= 1 && value <= 3) {
+						Dificulty = value;
+					}
+				}
+			}
+		} catch (IOException | NumberFormatException e) {
+			// no saved settings yet
+		}
 	}
 
 	public startUp() throws IOException {
