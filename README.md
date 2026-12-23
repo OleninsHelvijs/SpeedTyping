@@ -1,7 +1,7 @@
 # Speed Typing
 
 A typing game written in Java (Swing). Type the characters shown on screen, from left to right, to move the
-character across 10 levels. The characters are picked at random every time you play a level.
+running stick figure across 10 levels. The characters are picked at random every time you play a level.
 
 | Level | Practises | Level | Practises |
 |---|---|---|---|
@@ -54,6 +54,7 @@ so replaying a level can raise it but never counts twice. The chosen difficulty 
 | `GameState.java` | The rules: lives, unlocking, scores, saved settings. No UI code. |
 | `LevelDefinition.java` | The 10 levels: background picture and which characters each one practises. **Edit this to change levels.** |
 | `LevelPanel.java` | One class that plays any level. |
+| `StickmanRunner.java` | The animated running stick figure, drawn in code. |
 | `MenuPanel`, `OptionsPanel`, `LevelSelectPanel` | The other screens. |
 | `test/` | `GameStateTest` checks the rules; `SmokeTest` plays every level in a real window. |
 
