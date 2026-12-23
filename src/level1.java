@@ -6,7 +6,6 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
-import java.util.Random;
 import java.util.Timer;
 import java.util.TimerTask;
 
@@ -32,22 +31,14 @@ public class level1 extends JFrame implements ActionListener, KeyListener, Runna
 	public final Timer timer = new Timer();
 	public boolean runB = true;
 	public int keyspressed = 0;
+	public int points = 0; // points earned in this attempt
 	public int temp = 0;
 	public JButton btnBack;
 	public boolean acceptInput = true;
 	
 	public level1() {
-		char[] alphabet = { 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r',
-				's', 't', 'u', 'v', 'w', 'x', 'y', 'z' };
-		String[] newList = new String[11];
-		Random r = new Random(alphabet.length);
-
-		for (int i = 0; i < 10; i++) {
-
-			int x = r.nextInt(26) + 1;
-			newList[i] = alphabet[x] + "";
-			displayString = displayString + "  " + alphabet[x];
-		}
+		// Letters shown on screen; must match the key sequence checked in keyPressed()
+		String[] newList = { "x", "h", "s", "l", "f", "u", "o", "k", "g", "j" };
 
 		gameFrame.setTitle("Speed Typing\u2122");
 		gameFrame.setSize(WIDTH, HEIGHT);
@@ -90,7 +81,7 @@ public class level1 extends JFrame implements ActionListener, KeyListener, Runna
 		l3.setForeground(Color.BLACK.darker());
 		backgroundPic.add(l3);
 
-		l4 = new JLabel("l");
+		l4 = new JLabel(newList[3] + "");
 		l4.setSize(30, 40);
 		l4.setLocation(450, 100);
 		l4.setFont(new Font("Arial Black", 3, 35));
@@ -199,9 +190,8 @@ public class level1 extends JFrame implements ActionListener, KeyListener, Runna
 			if (ke.getKeyCode() == KeyEvent.VK_X && keyspressed == 0) {
 				character.setLocation(200, 550);
 				keyspressed++;
-				startUp.KeysInputCount++;
-				startUp.Score++; //  score increased by 1
-				if (runB = true && startUp.Dificulty == 3) {
+				points++;
+				if (runB && startUp.Dificulty == 3) {
 					run();
 					runB = false;
 				}
@@ -211,66 +201,59 @@ public class level1 extends JFrame implements ActionListener, KeyListener, Runna
 				character.setLocation(300, 550);
 				repaint();
 				keyspressed++;
-				startUp.KeysInputCount++;
-				startUp.Score++;
+				points++;
 			} else
 
 			if (ke.getKeyCode() == KeyEvent.VK_S && keyspressed == 2) {
 				character.setLocation(400, 550);
 				repaint();
 				keyspressed++;
-				startUp.KeysInputCount++;
-				startUp.Score++;
+				points++;
 			} else
 
 			if (ke.getKeyCode() == KeyEvent.VK_L && keyspressed == 3) {
 				character.setLocation(500, 550);
 				repaint();
 				keyspressed++;
-				startUp.KeysInputCount++;
-				startUp.Score++;
+				points++;
 			} else
 
 			if (ke.getKeyCode() == KeyEvent.VK_F && keyspressed == 4) {
 				character.setLocation(600, 550);
 				repaint();
 				keyspressed++;
-				startUp.KeysInputCount++;
-				startUp.Score++;
+				points++;
 			} else if (ke.getKeyCode() == KeyEvent.VK_U && keyspressed == 5) {
 				character.setLocation(700, 550);
 				repaint();
 				keyspressed++;
-				startUp.KeysInputCount++;
-				startUp.Score++;
+				points++;
 			} else if (ke.getKeyCode() == KeyEvent.VK_O && keyspressed == 6) {
 				character.setLocation(800, 550);
 				repaint();
 				keyspressed++;
-				startUp.KeysInputCount++;
-				startUp.Score++;
+				points++;
 			} else if (ke.getKeyCode() == KeyEvent.VK_K && keyspressed == 7) {
 				character.setLocation(900, 550);
 				repaint();
 				keyspressed++;
-				startUp.KeysInputCount++;
-				startUp.Score++;
+				points++;
 			} else if (ke.getKeyCode() == KeyEvent.VK_G && keyspressed == 8) {
 				character.setLocation(1000, 550);
 				repaint();
 				keyspressed++;
-				startUp.KeysInputCount++;
-				startUp.Score++;
+				points++;
 			} else if (ke.getKeyCode() == KeyEvent.VK_J && keyspressed == 9) {
 				character.setLocation(1100, 550);
 				repaint();
 				keyspressed++;
-				startUp.KeysInputCount++;
-				startUp.Score++;
-			} else if(ke.getKeyCode() != KeyEvent.VK_ESCAPE) {
-				startUp.LifesRemaining--;
-				startUp.Score--; //  score decreased by 1
-				DisplayLife();
+				points++;
+			} else if (ke.getKeyCode() != KeyEvent.VK_ESCAPE) {
+				points--;
+				if (startUp.Dificulty > 1) { // Beginner has unlimited attempts
+					startUp.LifesRemaining--;
+					DisplayLife();
+				}
 			}
 
 			if (keyspressed == 10) {
@@ -278,27 +261,14 @@ public class level1 extends JFrame implements ActionListener, KeyListener, Runna
 				acceptInput = false;
 				character.setVisible(false);
 				displayLabel.setText("Level Complete");
-			    ScoreLabel.setText("You Scored :" + startUp.Score); //  displays the score 
+				VarCheck.completeLevel(1, points);
+				ScoreLabel.setText("Score: " + Math.max(points, 0) + " (total " + startUp.Score + ")");
 				btnBack.setVisible(true);
-				startUp.KeysInputCount = 0;
 			}
 		}
 	}
 
 	public void goback() {
-		if (VarCheck.disableCount == 0 && keyspressed > 9) {
-			startUp.isLevelFinished = true;
-			VarCheck.levelspassed++;
-			VarCheck.disableCount++;
-			if (startUp.Dificulty > 1) {
-				if (startUp.LifesRemaining < 0) {
-					startUp.LifesRemaining = 0;
-				}
-				if (startUp.LifesRemaining > 0 && startUp.LifesRemaining < 3) {
-					startUp.LifesRemaining++;
-				}
-			}
-		}
 		timer.cancel();
 		gameFrame.setVisible(false);
 		new levelCheck();
@@ -362,14 +332,13 @@ public class level1 extends JFrame implements ActionListener, KeyListener, Runna
 			}
 			if (startUp.LifesRemaining == 0) {
 				life1.setVisible(false);
+				timer.cancel();
+				acceptInput = false;
+				character.setVisible(false);
 				displayLabel.setText("Level Failed");
-				if(startUp.Score <= 0 ) { startUp.Score = 0; }
-				ScoreLabel.setText("You Scored :" + startUp.Score);
+				ScoreLabel.setText("Final score: " + startUp.Score);
 				btnBack.setVisible(true);
-				startUp.Score = 0; // score reset 
-				startUp.KeysInputCount = 0;
-				VarCheck.levelspassed = 0;
-				startUp.LifesRemaining = 3;
+				VarCheck.resetProgress();
 			}
 			repaint();
 		}
@@ -389,7 +358,6 @@ public class level1 extends JFrame implements ActionListener, KeyListener, Runna
 					acceptInput = false;
 					displayLabel.setText("Level Failed");
 					startUp.LifesRemaining=3;
-					startUp.Score = 0;
 					btnBack.setVisible(true);
 				}
 			}
