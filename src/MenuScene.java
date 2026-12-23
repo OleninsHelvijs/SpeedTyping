@@ -30,6 +30,9 @@ final class MenuScene extends Scene {
 			sceneries[i] = new Scenery(Theme.values()[i], 7 + i);
 		}
 		buttons.add(new Button("Play", "Enter", window::showLevelSelect));
+		buttons.add(new Button("Stats", null, window::showStats));
+		buttons.add(new Button("Trophies", null, window::showTrophies));
+		buttons.add(new Button("Wardrobe", null, window::showWardrobe));
 		buttons.add(new Button("Options", null, window::showOptions));
 		buttons.add(new Button("Quit", null, window::quit));
 	}
@@ -98,20 +101,26 @@ final class MenuScene extends Scene {
 			}
 		}
 
-		double runnerX = w * 0.2;
+		double runnerX = w * 0.14;
 		for (double[] d : dust) {
 			int a = (int) (110 * (1 - d[2] / 0.7));
 			double r = 6 + d[2] * 16;
 			g.setColor(Draw.alpha(theme.dark ? Color.WHITE : new Color(120, 100, 70), a));
 			g.fill(new Ellipse2D.Double(runnerX - 20 + d[0] - r, groundY - 4 + d[1] - r, 2 * r, 2 * r));
 		}
-		Stickman.draw(g, runnerX, groundY, 2.0, phase, 0, 0, theme.dark);
+		Stickman.draw(g, runnerX, groundY, 2.0, phase, 0, 0, theme.dark, Stickman.Pose.RUN, time, state.getOutfit());
 
 		drawTitle(g, w);
-		double bw = 340;
-		double bh = 66;
-		for (int i = 0; i < buttons.size(); i++) {
-			buttons.get(i).place(w / 2 - bw / 2, h * 0.42 + i * 84, bw, bh);
+		// Play on its own row, then Stats, Trophies and Wardrobe, then Options and Quit.
+		double top = h * 0.4;
+		buttons.get(0).place(w / 2 - 190, top, 380, 70);
+		double small = 230;
+		double gap = 20;
+		for (int i = 0; i < 3; i++) {
+			buttons.get(1 + i).place(w / 2 - (3 * small + 2 * gap) / 2 + i * (small + gap), top + 88, small, 60);
+		}
+		for (int i = 0; i < 2; i++) {
+			buttons.get(4 + i).place(w / 2 - (2 * small + gap) / 2 + i * (small + gap), top + 166, small, 60);
 		}
 		drawButtons(g, theme.accent);
 		drawFooter(g, w, h);
@@ -133,9 +142,10 @@ final class MenuScene extends Scene {
 
 	private void drawFooter(Graphics2D g, double w, double h) {
 		String progress = "Level " + state.nextLevel() + " of " + GameState.LEVEL_COUNT + "     "
-				+ state.getDifficulty().label + "     ";
+				+ state.getDifficulty().label + "     " + state.achievementCount() + " / " + Achievement.values().length
+				+ " trophies     ";
 		String stars = state.totalStars() + " / " + GameState.LEVEL_COUNT * GameState.MAX_STARS;
-		String help = "F11  full screen     F9  sound " + (state.isSoundOn() ? "on" : "off");
+		String help = "F11  full screen     F9  sound " + (state.isSoundOn() || state.isEffectsOn() ? "on" : "off");
 		g.setFont(Draw.bold(20));
 		double chipW = Draw.width(g, progress) + 30 + Draw.width(g, stars) + 40;
 		double y = h - 70;

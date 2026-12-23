@@ -29,6 +29,15 @@ abstract class Scene {
 	void onShow() {
 	}
 
+	/** Called when another screen takes over. */
+	void onHide() {
+	}
+
+	/** The scenery of the world you are in: the backdrop for menus. */
+	protected Theme currentTheme() {
+		return LevelDefinition.get(state.nextLevel()).theme;
+	}
+
 	/** Moves the animations on by dt seconds. Called about 60 times a second. */
 	void update(double dt) {
 		time += dt;
@@ -53,6 +62,9 @@ abstract class Scene {
 	boolean mouseMoved(double x, double y) {
 		for (int i = 0; i < buttons.size(); i++) {
 			if (buttons.get(i).contains(x, y)) {
+				if (focus != i) {
+					window.sfx(Sfx.MOVE);
+				}
 				focus = i;
 				return true;
 			}
@@ -63,10 +75,16 @@ abstract class Scene {
 	void mousePressed(double x, double y) {
 		for (Button button : new ArrayList<>(buttons)) {
 			if (button.contains(x, y)) {
-				button.action.run();
+				press(button);
 				return;
 			}
 		}
+	}
+
+	/** Runs a button's action with a click sound. */
+	protected void press(Button button) {
+		window.sfx(Sfx.SELECT);
+		button.action.run();
 	}
 
 	void mouseWheel(int rotation) {
@@ -80,16 +98,18 @@ abstract class Scene {
 		case KeyEvent.VK_UP:
 		case KeyEvent.VK_LEFT:
 			focus = focus <= 0 ? buttons.size() - 1 : focus - 1;
+			window.sfx(Sfx.MOVE);
 			return true;
 		case KeyEvent.VK_DOWN:
 		case KeyEvent.VK_RIGHT:
 		case KeyEvent.VK_TAB:
 			focus = (focus + 1) % buttons.size();
+			window.sfx(Sfx.MOVE);
 			return true;
 		case KeyEvent.VK_ENTER:
 		case KeyEvent.VK_SPACE:
 			if (focus >= 0 && focus < buttons.size()) {
-				buttons.get(focus).action.run();
+				press(buttons.get(focus));
 			}
 			return true;
 		default:

@@ -1,0 +1,57 @@
+name: Release
+
+# Builds the Windows app (Java included, nothing to install) and attaches it to a GitHub Release,
+# so the game can be downloaded from the Releases page with one click.
+#
+# Two ways to start it:
+#   - Actions > Release > Run workflow, and type a version such as 1.0.0 (creates release v1.0.0), or
+#   - publish a release on the Releases page (the files are added to that release).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version number, for example 1.0.0'
+        required: true
+        default: '1.0.0'
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build the Windows app and zip it
+        shell: bash
+        run: |
+          javac --release 8 -d out src/*.java
+          mkdir dist
+          jar --create --file dist/SpeedTyping.jar --main-class SpeedTyping -C out .
+          jpackage --type app-image --name SpeedTyping --input dist --main-jar SpeedTyping.jar \
+            --main-class SpeedTyping --add-modules java.desktop --dest pkg
+          cp dist/SpeedTyping.jar SpeedTyping.jar
+          powershell -NoProfile -Command "Compress-Archive -Path pkg/SpeedTyping -DestinationPath SpeedTyping-windows.zip"
+      - name: Attach to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          VERSION: ${{ inputs.version }}
+          SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT" = "release" ]; then
+            TAG="$RELEASE_TAG"
+          else
+            TAG="v$VERSION"
+            gh release create "$TAG" --target "$SHA" --title "Speed Typing $TAG" --generate-notes
+          fi
+          gh release upload "$TAG" SpeedTyping-windows.zip SpeedTyping.jar --clobber

@@ -66,6 +66,9 @@ final class LevelSelectScene extends Scene {
 			return;
 		}
 		int newWorld = GameState.worldOf(level);
+		if (level != selected) {
+			window.sfx(Sfx.MOVE);
+		}
 		if (newWorld != world) {
 			slide = newWorld > world ? 1 : -1;
 			world = newWorld;
@@ -79,14 +82,17 @@ final class LevelSelectScene extends Scene {
 			return;
 		}
 		slide = Math.signum(delta);
+		window.sfx(Sfx.MOVE, 0.8);
 		selected = GameState.firstLevelOf(newWorld) + stage(selected) - 1;
 		world = newWorld;
 	}
 
 	private void play(int level) {
 		if (state.isUnlocked(level)) {
+			window.sfx(Sfx.SELECT);
 			window.startLevel(level);
 		} else {
+			window.sfx(Sfx.LOCKED);
 			locked = 0.4;
 		}
 	}
@@ -260,6 +266,14 @@ final class LevelSelectScene extends Scene {
 		g.setFont(Draw.heavy(50));
 		g.setColor(unlocked ? Draw.INK : new Color(255, 255, 255, 120));
 		Draw.middle(g, String.valueOf(level), x + s / 2, y + s * 0.42);
+		if (LevelDefinition.get(level).boss) {
+			// Boss levels wear a red badge.
+			g.setFont(Draw.bold(15));
+			double bw = Draw.width(g, "BOSS") + 18;
+			Draw.panel(g, x + s / 2 - bw / 2, y - 12, bw, 24, 12, Draw.RED);
+			g.setColor(Color.WHITE);
+			Draw.middle(g, "BOSS", x + s / 2, y);
+		}
 
 		double rowY = y + s * 0.77;
 		if (!unlocked) {
@@ -326,7 +340,9 @@ final class LevelSelectScene extends Scene {
 			text = "Level " + selected + " is locked. Finish level " + (selected - 1) + " first.";
 		} else {
 			text = "Level " + selected + "   \u00b7   " + level.keyCount + " characters";
-			if (state.getDifficulty().timed) {
+			if (level.boss) {
+				text += "   \u00b7   boss: outrun the " + level.chaserName();
+			} else if (state.getDifficulty().timed) {
 				text += "   \u00b7   " + level.expertSeconds + " seconds";
 			}
 			text += state.isCompleted(selected) ? "   \u00b7   best score " + state.bestScore(selected)

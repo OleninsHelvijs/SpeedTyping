@@ -42,6 +42,11 @@ public class SmokeTest {
 			onEdt(SmokeTest::expertTimesOut);
 			onEdt(SmokeTest::fullScreenToggles);
 			onEdt(SmokeTest::soundSettings);
+			onEdt(SmokeTest::bossChaseCatchesYou);
+			onEdt(SmokeTest::wardrobeDressesTheRunner);
+			onEdt(SmokeTest::latvianLayout);
+			onEdt(SmokeTest::ghostRaceAndAccessibility);
+			onEdt(SmokeTest::statsAndTrophies);
 			saveSoundSamples();
 			onEdt(() -> window.shutdown());
 			System.out.println("SmokeTest: passed, " + shots + " screenshots in " + SHOTS.getAbsolutePath());
@@ -95,9 +100,11 @@ public class SmokeTest {
 		shot("menu", 1280, 720, 1920, 1080, 2560, 1080, 1024, 768);
 		window.advance(7.5); // halfway through the fade to the next world
 		shot("menu-fade");
-		window.pressKey(KeyEvent.VK_DOWN);
+		for (int i = 0; i < 4; i++) {
+			window.pressKey(KeyEvent.VK_DOWN); // Stats, Trophies, Wardrobe, Options
+		}
 		window.pressKey(KeyEvent.VK_ENTER);
-		check(window.currentScreen() instanceof OptionsScene, "Down + Enter opens Options");
+		check(window.currentScreen() instanceof OptionsScene, "Down four times + Enter opens Options");
 		window.advance(0.5);
 		shot("options", 1280, 720, 1440, 900);
 		window.pressKey(KeyEvent.VK_ESCAPE);
@@ -153,6 +160,9 @@ public class SmokeTest {
 		window.pressKey(KeyEvent.VK_ESCAPE);
 		check(state.totalScore() == expected + 1, "a perfect replay of level 1 raises its best by 1");
 		check(state.bestStars(1) == 3, "a perfect replay gives 3 stars");
+		check(state.hasAchievement(Achievement.CHAMPION) && state.hasAchievement(Achievement.UNTOUCHABLE)
+				&& state.hasAchievement(Achievement.CLEAN_RUN), "finishing everything wins trophies");
+		check(window.toastsShowing() > 0, "trophy banners pop up");
 	}
 
 	static void levelsGetNewKeysEachTime() {
@@ -171,7 +181,7 @@ public class SmokeTest {
 		check(level.runnerX() == 0, "the runner starts at the first key");
 		window.typeChar(level.keys().get(0));
 		window.advance(1.0);
-		check(Math.abs(level.runnerX() - LevelScene.keyX(1)) < 0.01, "the runner reaches the next key");
+		check(Math.abs(level.runnerX() - level.keyX(1)) < 0.01, "the runner reaches the next key");
 		window.typeChar('\u00e9'); // never in a level: a mistake
 		window.advance(0.1);
 		shot("mistake");
@@ -260,6 +270,152 @@ public class SmokeTest {
 		window.advance(0.3);
 		shot("options-sound", 1280, 720);
 		window.showMenu();
+	}
+
+	static void bossChaseCatchesYou() throws Exception {
+		state.setDifficulty(Difficulty.BEGINNER);
+		window.startLevel(10);
+		LevelScene level = window.currentLevel();
+		window.advance(0.5);
+		shot("boss-ready");
+		window.typeChar(level.keys().get(0));
+		window.advance(5);
+		check(!level.isFinished(), "the chaser needs time to catch up");
+		shot("boss-chase");
+		window.advance(10);
+		check(level.isFinished() && level.outcome() == LevelScene.Outcome.CAUGHT, "standing still gets you caught");
+		check(level.pose() == Stickman.Pose.TIRED, "the runner catches his breath");
+		window.advance(1);
+		shot("boss-caught");
+		window.pressKey(KeyEvent.VK_ENTER);
+		check(window.currentLevel().number() == 10 && !window.currentLevel().isFinished(), "Enter tries the boss again");
+		typeRest();
+		check(window.currentLevel().outcome() == LevelScene.Outcome.COMPLETE, "typing fast outruns the chaser");
+		window.advance(1.5);
+		check(window.currentLevel().pose() == Stickman.Pose.CHEER, "the runner cheers at the finish");
+		shot("boss-escaped");
+		window.pressKey(KeyEvent.VK_ESCAPE);
+	}
+
+	static void wardrobeDressesTheRunner() throws Exception {
+		window.showWardrobe();
+		check(state.totalStars() >= 70, "enough stars for the cape, was " + state.totalStars());
+		window.pressKey(KeyEvent.VK_RIGHT); // colour: Ocean
+		window.pressKey(KeyEvent.VK_DOWN);
+		window.pressKey(KeyEvent.VK_RIGHT); // hat: Cap
+		window.pressKey(KeyEvent.VK_RIGHT); // Headband
+		window.pressKey(KeyEvent.VK_RIGHT); // Party hat
+		window.pressKey(KeyEvent.VK_DOWN);
+		window.pressKey(KeyEvent.VK_RIGHT); // neck: Scarf
+		window.pressKey(KeyEvent.VK_DOWN);
+		window.pressKey(KeyEvent.VK_RIGHT); // back: Backpack
+		window.pressKey(KeyEvent.VK_RIGHT); // Cape
+		Outfit worn = state.getOutfit();
+		check(worn.get(Outfit.Slot.COLOUR) == 1 && worn.get(Outfit.Slot.HAT) == 3 && worn.get(Outfit.Slot.NECK) == 1
+				&& worn.get(Outfit.Slot.BACK) == 2, "the wardrobe dresses the runner, was " + worn.encode());
+		window.advance(1);
+		shot("wardrobe", 1280, 720, 1920, 1080);
+		window.pressKey(KeyEvent.VK_RIGHT); // Jetpack
+		window.pressKey(KeyEvent.VK_RIGHT); // Wings: locked
+		check(state.getOutfit().get(Outfit.Slot.BACK) != 4, "locked wings are not kept");
+		window.advance(0.5);
+		shot("wardrobe-locked");
+		window.pressKey(KeyEvent.VK_LEFT); // back to the jetpack
+		window.pressKey(KeyEvent.VK_ESCAPE);
+		check(window.currentScreen() instanceof MenuScene, "Esc leaves the wardrobe");
+		window.advance(0.5);
+		shot("menu-dressed");
+		window.startLevel(22);
+		LevelScene level = window.currentLevel();
+		for (int i = 0; i < 4; i++) {
+			window.typeChar(level.keys().get(i));
+			window.advance(0.12);
+		}
+		shot("dressed-run");
+		window.pressKey(KeyEvent.VK_ESCAPE);
+	}
+
+	static void latvianLayout() throws Exception {
+		state.setLayout(Layout.LATVIAN);
+		window.startLevel(51);
+		LevelScene level = window.currentLevel();
+		boolean latvian = false;
+		for (char c : level.keys()) {
+			latvian |= Layout.LATVIAN.extra.indexOf(c) >= 0;
+		}
+		check(latvian, "world 6 on the Latvian layout practises Latvian letters: " + level.keys());
+		int i = 0;
+		while (Layout.LATVIAN.extra.indexOf(level.keys().get(i)) < 0) {
+			window.typeChar(level.keys().get(i++));
+		}
+		window.advance(0.6);
+		shot("latvian-altgr-hint");
+		typeRest();
+		check(level.outcome() == LevelScene.Outcome.COMPLETE, "Latvian letters can be typed");
+		window.pressKey(KeyEvent.VK_ESCAPE);
+		state.setLayout(Layout.US);
+	}
+
+	static void ghostRaceAndAccessibility() throws Exception {
+		state.resetProgress();
+		check(state.ghost(1) == null, "resetting progress clears the ghosts");
+		window.startLevel(1);
+		LevelScene first = window.currentLevel();
+		for (char c : first.keys()) {
+			window.typeChar(c);
+			window.advance(0.4);
+		}
+		check(state.ghost(1) != null, "the first run becomes the ghost");
+		window.pressKey(KeyEvent.VK_R);
+		LevelScene race = window.currentLevel();
+		check(race.hasGhost(), "the replay races the ghost");
+		for (int i = 0; i < 4; i++) {
+			window.typeChar(race.keys().get(i));
+			window.advance(0.25);
+		}
+		shot("ghost-race");
+		for (int i = 4; i < race.keys().size(); i++) {
+			window.typeChar(race.keys().get(i));
+			window.advance(0.25);
+		}
+		check(state.hasAchievement(Achievement.BEAT_YOURSELF), "beating the ghost wins a trophy");
+		window.advance(1.5);
+		shot("ghost-beaten");
+		window.pressKey(KeyEvent.VK_ESCAPE);
+
+		state.setHighContrast(true);
+		state.setTextSize(2);
+		window.startLevel(1);
+		LevelScene big = window.currentLevel();
+		window.typeChar(big.keys().get(0));
+		window.typeChar(big.keys().get(1));
+		window.advance(0.6);
+		shot("high-contrast-extra-large", 1280, 720, 1920, 1080);
+		window.typeChar('#'); // a mistake: the runner stumbles
+		window.advance(0.1);
+		check(big.pose() == Stickman.Pose.STUMBLE, "a mistake makes the runner stumble");
+		window.pressKey(KeyEvent.VK_ESCAPE);
+		window.showOptions();
+		window.advance(0.3);
+		shot("options-high-contrast");
+		state.setHighContrast(false);
+		state.setTextSize(0);
+		window.advance(0.1);
+		shot("options");
+		window.showMenu();
+	}
+
+	static void statsAndTrophies() throws Exception {
+		window.showStats();
+		window.advance(0.5);
+		check(state.keyStats().totalHits() > 1000, "every key typed is counted");
+		shot("stats", 1280, 720, 1920, 1080);
+		window.pressKey(KeyEvent.VK_ESCAPE);
+		window.showTrophies();
+		window.advance(0.5);
+		shot("trophies");
+		window.pressKey(KeyEvent.VK_ESCAPE);
+		check(window.currentScreen() instanceof MenuScene, "Esc leaves the trophies");
 	}
 
 	/** Saves 15 seconds of each world's sound next to the screenshots, so you can listen to them. */
