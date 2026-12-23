@@ -13,10 +13,12 @@ import javax.swing.SwingConstants;
 class OptionsPanel extends BackgroundPanel implements GameScreen {
 	private static final long serialVersionUID = 1L;
 
-	private static final String HELP = "Type the keys shown at the top of the screen, from left to right."
+	private static final String HELP = "Type the characters shown at the top of the screen, from left to right."
+			+ " They are new every time you play a level. Capitals and symbols need Shift."
+			+ "<br><br>Levels: home row, top row, bottom row, numbers, capitals, mixed, punctuation,"
+			+ " Shift + numbers, symbols, everything."
 			+ "<br><br>Esc leaves a level or goes back one screen. Leaving a level before finishing it"
-			+ " does not save that attempt."
-			+ "<br><br>Shift, Ctrl and Alt on their own never count as mistakes.";
+			+ " does not save that attempt.";
 	private static final int INFO_WIDTH = 700;
 
 	private final transient GameWindow window;

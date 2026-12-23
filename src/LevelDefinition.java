@@ -1,50 +1,62 @@
-import java.awt.event.KeyEvent;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Random;
 
 /**
- * What makes each level different: its background picture and the keys to type.
- * To change a level or add one, edit LEVELS below (and GameState.LEVEL_COUNT when adding).
+ * The 10 levels. Each level has a set of NEW characters it practises (focus) and characters from
+ * earlier levels it mixes in (review). The keys are picked at random every time a level starts:
+ * 7 focus characters and 3 review characters, never the same character twice in a row.
+ *
+ * Levels get harder by where the keys are on a standard QWERTY keyboard (home row, then the top
+ * and bottom rows, then the number row) and by what you have to press (capitals and symbols need Shift).
+ * To change a level, edit LEVELS below.
  */
 final class LevelDefinition {
+	static final int KEYS_PER_LEVEL = 10;
+	static final int FOCUS_KEYS = 7;
 
-	/** One key to type: the text shown on screen and the key code that counts as correct. */
-	static final class Key {
-		final String label;
-		final int keyCode;
+	// Keyboard rows on a standard QWERTY layout.
+	static final String HOME_ROW = "asdfghjkl";
+	static final String TOP_ROW = "qwertyuiop";
+	static final String BOTTOM_ROW = "zxcvbnm";
+	static final String LETTERS = HOME_ROW + TOP_ROW + BOTTOM_ROW;
+	static final String CAPITALS = LETTERS.toUpperCase();
+	static final String DIGITS = "1234567890";
+	/** Symbols typed without Shift. */
+	static final String PUNCTUATION = ",./;[]-=";
+	/** Shift + number row. ^ is left out: on many European layouts it is a dead key. */
+	static final String SHIFT_NUMBERS = "!@#$%&*()";
+	/** Other Shift symbols. ' " ` ~ are left out: they are dead keys on some layouts (e.g. Latvian). */
+	static final String SHIFT_SYMBOLS = "_+{}:<>?|";
+	static final String EVERYTHING = LETTERS + CAPITALS + DIGITS + PUNCTUATION + SHIFT_NUMBERS + SHIFT_SYMBOLS;
 
-		Key(String label, int keyCode) {
-			this.label = label;
-			this.keyCode = keyCode;
-		}
-	}
-
-	private static final List<LevelDefinition> LEVELS = Collections.unmodifiableList(Arrays.asList(
-			new LevelDefinition(1, "lvl1.png", "x h s l f u o k g j"),
-			new LevelDefinition(2, "lvl2.png", "z 1 0 g n r q p 4 v"),
-			new LevelDefinition(3, "lvl3.jpg", "/ 1 = - y r F1 f ; v"),
-			new LevelDefinition(4, "lvl4.png", "F9 c o a q ] g 5 0 ["),
-			new LevelDefinition(5, "lvl5.png", "z 1 F5 p m r s ; 4 2"),
-			new LevelDefinition(6, "lvl6.png", "k q 9 1 z m a c k j"),
-			new LevelDefinition(7, "lvl7.png", "F1 = 5 g ; F3 [ q 0 F8"),
-			new LevelDefinition(8, "lvl8.png", "z 1 0 g n r q p 4 v"),
-			new LevelDefinition(9, "lvl9.png", "z 1 8 g f q 5 0 1 v"),
-			new LevelDefinition(10, "lvl10.jpg", "7 j t z p o 0 2 4 x")));
+	private static final List<LevelDefinition> LEVELS = Collections.unmodifiableList(java.util.Arrays.asList(
+			new LevelDefinition(1, "Home row", "lvl1.png", HOME_ROW, ""),
+			new LevelDefinition(2, "Top row", "lvl2.png", TOP_ROW, HOME_ROW),
+			new LevelDefinition(3, "Bottom row", "lvl3.jpg", BOTTOM_ROW, HOME_ROW + TOP_ROW),
+			new LevelDefinition(4, "Numbers", "lvl4.png", DIGITS, LETTERS),
+			new LevelDefinition(5, "Capitals", "lvl5.png", CAPITALS, LETTERS),
+			new LevelDefinition(6, "Mixed letters", "lvl6.png", LETTERS + CAPITALS + DIGITS, ""),
+			new LevelDefinition(7, "Punctuation", "lvl7.png", PUNCTUATION, LETTERS + CAPITALS),
+			new LevelDefinition(8, "Shift + numbers", "lvl8.png", SHIFT_NUMBERS, DIGITS + PUNCTUATION),
+			new LevelDefinition(9, "Symbols", "lvl9.png", SHIFT_SYMBOLS, SHIFT_NUMBERS + PUNCTUATION),
+			new LevelDefinition(10, "Everything", "lvl10.jpg", EVERYTHING, "")));
 
 	final int number;
+	final String name;
 	final String background;
-	final List<Key> keys;
+	/** Characters this level practises. */
+	final String focus;
+	/** Characters from earlier levels mixed in; empty means every key comes from focus. */
+	final String review;
 
-	private LevelDefinition(int number, String background, String keys) {
+	private LevelDefinition(int number, String name, String background, String focus, String review) {
 		this.number = number;
+		this.name = name;
 		this.background = background;
-		List<Key> list = new ArrayList<>();
-		for (String label : keys.trim().split("\\s+")) {
-			list.add(new Key(label, keyCodeFor(label)));
-		}
-		this.keys = Collections.unmodifiableList(list);
+		this.focus = focus;
+		this.review = review;
 	}
 
 	static List<LevelDefinition> all() {
@@ -55,43 +67,27 @@ final class LevelDefinition {
 		return LEVELS.get(number - 1);
 	}
 
-	/** Turns a label such as "a", "7", ";" or "F9" into the key code Java reports for that key. */
-	static int keyCodeFor(String label) {
-		if (label.length() > 1 && label.charAt(0) == 'F') {
-			int n = Integer.parseInt(label.substring(1));
-			if (n >= 1 && n <= 12) {
-				return KeyEvent.VK_F1 + n - 1;
-			}
+	/** Picks a new random set of keys for one attempt at this level. */
+	List<Character> generateKeys(Random random) {
+		// Decide which positions use a review character, then fill every position.
+		List<Boolean> fromFocus = new ArrayList<>();
+		int focusCount = review.isEmpty() ? KEYS_PER_LEVEL : FOCUS_KEYS;
+		for (int i = 0; i < KEYS_PER_LEVEL; i++) {
+			fromFocus.add(i < focusCount);
 		}
-		if (label.length() == 1) {
-			char c = label.charAt(0);
-			if (c >= 'a' && c <= 'z') {
-				return KeyEvent.VK_A + (c - 'a');
-			}
-			if (c >= '0' && c <= '9') {
-				return KeyEvent.VK_0 + (c - '0');
-			}
-			switch (c) {
-			case '/':
-				return KeyEvent.VK_SLASH;
-			case '=':
-				return KeyEvent.VK_EQUALS;
-			case '-':
-				return KeyEvent.VK_MINUS;
-			case ';':
-				return KeyEvent.VK_SEMICOLON;
-			case '[':
-				return KeyEvent.VK_OPEN_BRACKET;
-			case ']':
-				return KeyEvent.VK_CLOSE_BRACKET;
-			case ',':
-				return KeyEvent.VK_COMMA;
-			case '.':
-				return KeyEvent.VK_PERIOD;
-			default:
-				break;
-			}
+		Collections.shuffle(fromFocus, random);
+
+		List<Character> keys = new ArrayList<>();
+		char previous = 0;
+		for (boolean focusKey : fromFocus) {
+			String pool = focusKey ? focus : review;
+			char next;
+			do {
+				next = pool.charAt(random.nextInt(pool.length()));
+			} while (next == previous && pool.length() > 1);
+			keys.add(next);
+			previous = next;
 		}
-		throw new IllegalArgumentException("Unsupported key label: " + label);
+		return keys;
 	}
 }

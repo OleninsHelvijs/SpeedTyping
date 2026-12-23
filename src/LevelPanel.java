@@ -1,6 +1,8 @@
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.event.KeyEvent;
+import java.util.List;
+import java.util.Random;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.SwingConstants;
@@ -8,7 +10,8 @@ import javax.swing.Timer;
 
 /**
  * One level of the game. All 10 levels use this class; what differs between them is the
- * LevelDefinition (background picture and keys to type).
+ * LevelDefinition (background picture and which characters to practise). The characters to type
+ * are picked at random every time the level starts.
  */
 class LevelPanel extends BackgroundPanel implements GameScreen {
 	private static final long serialVersionUID = 1L;
@@ -20,11 +23,13 @@ class LevelPanel extends BackgroundPanel implements GameScreen {
 	private static final int KEY_SPACING = 100;
 	private static final int KEY_Y = 100;
 	private static final int CHARACTER_Y = 500;
+	private static final Random RANDOM = new Random();
 	private static final String OUT_OF_LIVES = "Out of lives! Final score: %d. All levels are locked again.";
 
 	private final transient GameWindow window;
 	private final transient GameState state;
 	private final transient LevelDefinition level;
+	private final transient List<Character> keys;
 
 	private final JLabel[] keyLabels;
 	private final JLabel character = new JLabel(Assets.icon("rsz_stman.png"));
@@ -47,13 +52,14 @@ class LevelPanel extends BackgroundPanel implements GameScreen {
 		this.window = window;
 		this.state = state;
 		this.level = level;
+		this.keys = level.generateKeys(RANDOM);
 
-		JLabel title = Ui.label("Level " + level.number, Color.BLACK, Ui.font(Font.BOLD, 30));
-		title.setBounds(20, 20, 250, 40);
+		JLabel title = Ui.label("Level " + level.number + ": " + level.name, Color.BLACK, Ui.font(Font.BOLD, 30));
+		title.setBounds(20, 20, 430, 40);
 		add(title);
 
 		timeLabel = Ui.centeredLabel("", Color.ORANGE.darker(), Ui.font(Font.BOLD | Font.ITALIC, 40));
-		timeLabel.setBounds(300, 10, 600, 60);
+		timeLabel.setBounds(460, 10, 420, 60);
 		add(timeLabel);
 
 		pointsLabel = Ui.label("", Color.BLACK, Ui.font(Font.BOLD, 28));
@@ -61,9 +67,9 @@ class LevelPanel extends BackgroundPanel implements GameScreen {
 		pointsLabel.setBounds(GameWindow.WIDTH - 300, 20, 280, 40);
 		add(pointsLabel);
 
-		keyLabels = new JLabel[level.keys.size()];
+		keyLabels = new JLabel[keys.size()];
 		for (int i = 0; i < keyLabels.length; i++) {
-			JLabel key = Ui.centeredLabel(level.keys.get(i).label, KEY_TODO,
+			JLabel key = Ui.centeredLabel(String.valueOf(keys.get(i)), KEY_TODO,
 					new Font("Arial Black", Font.BOLD | Font.ITALIC, 35));
 			key.setBounds(xFor(i), KEY_Y, KEY_SPACING, 50);
 			add(key);
@@ -103,11 +109,20 @@ class LevelPanel extends BackgroundPanel implements GameScreen {
 
 	@Override
 	public boolean keyPressed(KeyEvent e) {
-		int code = e.getKeyCode();
-		if (code == KeyEvent.VK_ESCAPE) {
+		if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
 			leave();
-		} else if (!finished && !isModifier(code)) {
-			if (code == level.keys.get(position).keyCode) {
+		}
+		return true;
+	}
+
+	/**
+	 * Compares the character typed (not the physical key), so capitals and symbols work on any
+	 * keyboard layout. Shift, Ctrl and Alt on their own type nothing, so they are never mistakes.
+	 */
+	@Override
+	public boolean keyTyped(char c) {
+		if (!finished && !isControlCharacter(c)) {
+			if (c == keys.get(position)) {
 				correctKey();
 			} else {
 				wrongKey();
@@ -221,24 +236,9 @@ class LevelPanel extends BackgroundPanel implements GameScreen {
 		}
 	}
 
-	/** Keys that are pressed together with others and should never count as a mistake. */
-	private static boolean isModifier(int code) {
-		switch (code) {
-		case KeyEvent.VK_SHIFT:
-		case KeyEvent.VK_CONTROL:
-		case KeyEvent.VK_ALT:
-		case KeyEvent.VK_ALT_GRAPH:
-		case KeyEvent.VK_META:
-		case KeyEvent.VK_WINDOWS:
-		case KeyEvent.VK_CAPS_LOCK:
-		case KeyEvent.VK_NUM_LOCK:
-		case KeyEvent.VK_SCROLL_LOCK:
-		case KeyEvent.VK_CONTEXT_MENU:
-		case KeyEvent.VK_UNDEFINED:
-			return true;
-		default:
-			return false;
-		}
+	/** Esc, Enter, Backspace, Tab and Ctrl+key combinations type control characters; ignore them. */
+	private static boolean isControlCharacter(char c) {
+		return c < ' ' || c == 127 || c == KeyEvent.CHAR_UNDEFINED;
 	}
 
 	// Read by the automated tests.
@@ -248,5 +248,9 @@ class LevelPanel extends BackgroundPanel implements GameScreen {
 
 	int getPoints() {
 		return points;
+	}
+
+	List<Character> keys() {
+		return keys;
 	}
 }

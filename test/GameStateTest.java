@@ -1,6 +1,9 @@
-import java.awt.event.KeyEvent;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
 
 /** Checks the game rules without opening any windows. Run: java -ea -cp out:test-out GameStateTest */
 public class GameStateTest {
@@ -17,6 +20,7 @@ public class GameStateTest {
 		lockedLevelCannotBeCompleted();
 		settingsAreSavedAndLoaded();
 		levelDefinitionsAreComplete();
+		randomKeysFollowTheLevelRules();
 		System.out.println("GameStateTest: all " + checks + " checks passed");
 	}
 
@@ -134,22 +138,40 @@ public class GameStateTest {
 		for (int i = 0; i < LevelDefinition.all().size(); i++) {
 			LevelDefinition level = LevelDefinition.all().get(i);
 			check(level.number == i + 1, "levels are numbered in order");
-			check(level.keys.size() == 10, "level " + level.number + " has 10 keys");
 			check(GameStateTest.class.getResource("/" + level.background) != null,
 					"background " + level.background + " exists (issue #12)");
-			for (LevelDefinition.Key key : level.keys) {
-				check(key.keyCode != KeyEvent.VK_UNDEFINED, "key " + key.label + " has a key code");
-			}
 		}
-		StringBuilder level1 = new StringBuilder();
-		for (LevelDefinition.Key key : LevelDefinition.get(1).keys) {
-			level1.append(key.label);
-		}
-		check(level1.toString().equals("xhslfuokgj"), "level 1 shows the keys it expects");
-		check(LevelDefinition.keyCodeFor("F9") == KeyEvent.VK_F9, "F9 maps to VK_F9");
-		check(LevelDefinition.keyCodeFor(";") == KeyEvent.VK_SEMICOLON, "; maps to VK_SEMICOLON");
 		for (String picture : new String[] { "Launcher_BG.jpg", "profile_BG.jpg", "Lifes.png", "rsz_stman.png" }) {
 			check(GameStateTest.class.getResource("/" + picture) != null, picture + " exists");
 		}
+	}
+
+	static void randomKeysFollowTheLevelRules() {
+		Random random = new Random(42);
+		for (LevelDefinition level : LevelDefinition.all()) {
+			Set<String> differentAttempts = new HashSet<>();
+			for (int attempt = 0; attempt < 200; attempt++) {
+				List<Character> keys = level.generateKeys(random);
+				differentAttempts.add(keys.toString());
+				check(keys.size() == LevelDefinition.KEYS_PER_LEVEL, "level " + level.number + " has 10 keys");
+				int focusKeys = 0;
+				for (int k = 0; k < keys.size(); k++) {
+					char c = keys.get(k);
+					check(c > ' ' && c < 127, "level " + level.number + " key '" + c + "' is a visible character");
+					boolean inFocus = level.focus.indexOf(c) >= 0;
+					check(inFocus || level.review.indexOf(c) >= 0,
+							"level " + level.number + " key '" + c + "' belongs to the level");
+					if (inFocus) {
+						focusKeys++;
+					}
+					check(k == 0 || c != keys.get(k - 1), "level " + level.number + " never repeats a key twice in a row");
+				}
+				check(focusKeys >= LevelDefinition.FOCUS_KEYS, "level " + level.number + " practises mostly its own keys");
+			}
+			check(differentAttempts.size() > 150, "level " + level.number + " gives different keys each time");
+		}
+		check(LevelDefinition.get(1).focus.equals("asdfghjkl"), "level 1 is the home row");
+		check(LevelDefinition.get(10).focus.contains("A") && LevelDefinition.get(10).focus.contains("!")
+				&& LevelDefinition.get(10).focus.contains("7"), "level 10 mixes capitals, symbols and numbers");
 	}
 }
