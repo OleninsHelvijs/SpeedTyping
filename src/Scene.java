@@ -36,6 +36,9 @@ abstract class Scene {
 
 	abstract void paint(Graphics2D g, double width, double height);
 
+	/** The world whose background sound should play on this screen. */
+	abstract Theme ambience();
+
 	/** Arrow keys, Tab, Enter and Space work the buttons. Return true if the key was used. */
 	boolean keyPressed(KeyEvent e) {
 		return navigateButtons(e);

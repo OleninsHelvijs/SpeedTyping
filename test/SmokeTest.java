@@ -41,6 +41,8 @@ public class SmokeTest {
 			onEdt(SmokeTest::advancedGameOverRestartsTheWorld);
 			onEdt(SmokeTest::expertTimesOut);
 			onEdt(SmokeTest::fullScreenToggles);
+			onEdt(SmokeTest::soundSettings);
+			saveSoundSamples();
 			onEdt(() -> window.shutdown());
 			System.out.println("SmokeTest: passed, " + shots + " screenshots in " + SHOTS.getAbsolutePath());
 			System.exit(0);
@@ -247,6 +249,38 @@ public class SmokeTest {
 		shot("time-up");
 		window.pressKey(KeyEvent.VK_ESCAPE);
 		window.showMenu();
+	}
+
+	static void soundSettings() throws Exception {
+		window.pressKey(KeyEvent.VK_F9);
+		check(!state.isSoundOn(), "F9 turns the sound off");
+		window.pressKey(KeyEvent.VK_F9);
+		check(state.isSoundOn(), "F9 turns the sound on again");
+		window.showOptions();
+		window.advance(0.3);
+		shot("options-sound", 1280, 720);
+		window.showMenu();
+	}
+
+	/** Saves 15 seconds of each world's sound next to the screenshots, so you can listen to them. */
+	static void saveSoundSamples() throws Exception {
+		File folder = new File(SHOTS, "sounds");
+		folder.mkdirs();
+		float[] samples = new float[Ambience.SAMPLE_RATE * 15];
+		for (Theme theme : Theme.values()) {
+			new Ambience(theme, 5).render(samples, samples.length);
+			byte[] bytes = new byte[samples.length * 2];
+			for (int i = 0; i < samples.length; i++) {
+				int s = Math.round(samples[i] * 1.3f * 32767);
+				bytes[2 * i] = (byte) s;
+				bytes[2 * i + 1] = (byte) (s >> 8);
+			}
+			javax.sound.sampled.AudioFormat format = new javax.sound.sampled.AudioFormat(Ambience.SAMPLE_RATE, 16, 1, true, false);
+			javax.sound.sampled.AudioInputStream stream = new javax.sound.sampled.AudioInputStream(
+					new java.io.ByteArrayInputStream(bytes), format, samples.length);
+			javax.sound.sampled.AudioSystem.write(stream, javax.sound.sampled.AudioFileFormat.Type.WAVE,
+					new File(folder, theme.name().toLowerCase() + ".wav"));
+		}
 	}
 
 	static void fullScreenToggles() {

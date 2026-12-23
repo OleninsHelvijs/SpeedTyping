@@ -73,6 +73,13 @@ final class MenuScene extends Scene {
 		return navigateButtons(e);
 	}
 
+	/** Plays the sound of the world on screen; it switches halfway through the fade, like the colours. */
+	@Override
+	Theme ambience() {
+		boolean nextHalf = themeTime > SECONDS_PER_THEME - FADE_SECONDS / 2;
+		return Theme.values()[(themeIndex + (nextHalf ? 1 : 0)) % sceneries.length];
+	}
+
 	@Override
 	void paint(Graphics2D g, double w, double h) {
 		double groundY = Math.round(h * 0.8);
@@ -128,7 +135,7 @@ final class MenuScene extends Scene {
 		String progress = "Level " + state.nextLevel() + " of " + GameState.LEVEL_COUNT + "     "
 				+ state.getDifficulty().label + "     ";
 		String stars = state.totalStars() + " / " + GameState.LEVEL_COUNT * GameState.MAX_STARS;
-		String help = "F11  full screen or window";
+		String help = "F11  full screen     F9  sound " + (state.isSoundOn() ? "on" : "off");
 		g.setFont(Draw.bold(20));
 		double chipW = Draw.width(g, progress) + 30 + Draw.width(g, stars) + 40;
 		double y = h - 70;

@@ -2,7 +2,8 @@
 
 A typing game written in Java (Swing). Type the character in the highlighted box and a stick figure sprints
 along the track. There are 100 levels in 10 themed worlds, and the characters are picked at random every
-time you play. Everything on screen (landscapes, the runner, buttons) is drawn in code; there are no picture files.
+time you play. Everything on screen (landscapes, the runner, buttons) is drawn in code, and every world has its
+own background sound (wind, waves, birds, crickets, traffic, chimes) generated in code too: there are no picture or sound files.
 
 | World | Practises | Look | World | Practises | Look |
 |---|---|---|---|---|---|
@@ -27,6 +28,7 @@ Good for new starters and students: the code is small, the levels are plain data
 Windows SmartScreen may warn that the app is unrecognised (it is not signed): choose **More info > Run anyway**.
 
 The game opens full screen and scales to any monitor. **F11** (or Alt+Enter) switches between full screen and a window.
+**F9** turns the background sound on or off; the volume is in Options.
 
 ## Controls
 
@@ -57,7 +59,7 @@ In Eclipse, import the project and run `SpeedTyping`.
 | Expert | 5 lives and none given back. A timer starts with your first key: 3 seconds a character on the first level of a world, down to 2.1 on the last (30 seconds on level 1). Running out of time costs a life. |
 
 Points: +1 for each correct key, -1 for each mistake. Your total is the sum of your best score on each level,
-so replaying a level can raise it but never counts twice. Progress, difficulty and the full screen setting are
+so replaying a level can raise it but never counts twice. Progress, difficulty, full screen and sound settings are
 saved after every change in `.speedtyping.properties` in your home folder.
 
 ## How the code is organised
@@ -74,11 +76,13 @@ saved after every change in `.speedtyping.properties` in your home folder.
 | `Theme.java` | The look of each world (colours, sky, hills, trees). **Edit this to add a new look.** |
 | `Scenery.java` | Draws a theme's landscape, scrolling with parallax. |
 | `Stickman.java` | The running stick figure. |
+| `Ambience.java` | Makes each world's background sound, sample by sample. **Edit this to change the sounds.** |
+| `Sound.java` | Plays the sound on its own thread and fades between worlds; stays silent if there is no sound device. |
 | `Draw.java`, `Button.java` | Fonts, text, panels, hearts, stars and buttons. |
-| `test/` | `GameStateTest` checks the rules and draws every theme; `SmokeTest` plays all 100 levels in a real window and saves screenshots. |
+| `test/` | `GameStateTest` checks the rules, draws every theme and checks every world's sound level; `SmokeTest` plays all 100 levels in a real window and saves screenshots. |
 
 Every push runs the tests and builds the game on GitHub Actions (`.github/workflows/build.yml`).
-Screenshots of every screen are attached to each run as the **screenshots** artifact.
+Screenshots of every screen, and 15-second recordings of every world's sound (`sounds/`), are attached to each run as the **screenshots** artifact.
 
 ## Contributing
 

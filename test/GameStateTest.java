@@ -27,6 +27,7 @@ public class GameStateTest {
 		levelDefinitionsAreComplete();
 		randomKeysFollowTheLevelRules();
 		everyThemeDraws();
+		everyThemeSounds();
 		System.out.println("GameStateTest: all " + checks + " checks passed");
 	}
 
@@ -44,6 +45,11 @@ public class GameStateTest {
 		check(s.totalScore() == 0 && s.totalStars() == 0, "score and stars start at 0");
 		check(s.getDifficulty() == Difficulty.BEGINNER, "default difficulty is Beginner");
 		check(s.isFullscreen(), "the game starts in full screen");
+		check(s.isSoundOn() && s.getVolume() == 6, "sound is on at volume 6");
+		s.setVolume(99);
+		check(s.getVolume() == GameState.MAX_VOLUME, "volume stops at the maximum");
+		s.setVolume(-3);
+		check(s.getVolume() == 0, "volume stops at 0");
 		check(GameState.LEVEL_COUNT == 100, "there are 100 levels");
 	}
 
@@ -151,6 +157,8 @@ public class GameStateTest {
 		GameState s = GameState.load(file);
 		s.setDifficulty(Difficulty.ADVANCED);
 		s.setFullscreen(false);
+		s.setSoundOn(false);
+		s.setVolume(3);
 		s.completeLevel(1, 9, 2);
 		s.completeLevel(2, 7, 3);
 		s.loseLife();
@@ -159,6 +167,7 @@ public class GameStateTest {
 		GameState loaded = GameState.load(file);
 		check(loaded.getDifficulty() == Difficulty.ADVANCED, "difficulty is loaded");
 		check(!loaded.isFullscreen(), "window mode is loaded");
+		check(!loaded.isSoundOn() && loaded.getVolume() == 3, "sound settings are loaded");
 		check(loaded.getLevelsPassed() == 2 && loaded.isUnlocked(3), "unlocked levels are loaded");
 		check(loaded.bestScore(1) == 9 && loaded.bestScore(2) == 7, "scores are loaded");
 		check(loaded.bestStars(1) == 2 && loaded.bestStars(2) == 3, "stars are loaded");
@@ -222,6 +231,29 @@ public class GameStateTest {
 				check(focusKeys >= level.focusKeys(), "level " + level.number + " practises mostly its own keys");
 			}
 			check(differentAttempts.size() > 50, "level " + level.number + " gives different keys each time");
+		}
+	}
+
+	/** Makes 20 seconds of every world's sound: it must be audible, quiet enough for a background, and never clip. */
+	static void everyThemeSounds() {
+		float[] buffer = new float[Ambience.SAMPLE_RATE];
+		for (Theme theme : Theme.values()) {
+			Ambience ambience = new Ambience(theme, 3);
+			double sum = 0;
+			double peak = 0;
+			int count = 0;
+			for (int second = 0; second < 20; second++) {
+				ambience.render(buffer, buffer.length);
+				for (float x : buffer) {
+					check(!Float.isNaN(x), theme + " sound is a number");
+					sum += x * x;
+					peak = Math.max(peak, Math.abs(x));
+					count++;
+				}
+			}
+			double rms = Math.sqrt(sum / count);
+			check(rms > 0.015 && rms < 0.2, theme + " sound level is " + rms);
+			check(peak < 0.9, theme + " sound never clips, peak " + peak);
 		}
 	}
 

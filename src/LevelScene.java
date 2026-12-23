@@ -194,6 +194,11 @@ final class LevelScene extends Scene {
 		shake = Math.max(0, shake - dt);
 	}
 
+	@Override
+	Theme ambience() {
+		return level.theme;
+	}
+
 	// ---- Drawing -------------------------------------------------------------------------------
 
 	@Override

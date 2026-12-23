@@ -192,6 +192,11 @@ final class LevelSelectScene extends Scene {
 	}
 
 	@Override
+	Theme ambience() {
+		return LevelDefinition.firstOfWorld(world).theme;
+	}
+
+	@Override
 	void paint(Graphics2D g, double w, double h) {
 		LevelDefinition first = LevelDefinition.firstOfWorld(world);
 		Theme theme = first.theme;

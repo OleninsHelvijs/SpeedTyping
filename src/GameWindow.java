@@ -26,7 +26,8 @@ import javax.swing.WindowConstants;
  * frames a second) and scales everything to fit the screen.
  *
  * By default it fills the whole screen without a border ("borderless full screen"), so the game
- * fits any monitor. F11 or Alt+Enter switches between full screen and a normal window.
+ * fits any monitor. F11 or Alt+Enter switches between full screen and a normal window; F9 turns the
+ * background sound on or off.
  */
 class GameWindow extends JFrame {
 	private static final long serialVersionUID = 1L;
@@ -42,6 +43,7 @@ class GameWindow extends JFrame {
 	private final transient LevelSelectScene levelSelect;
 	private transient Scene current;
 	private transient LevelScene currentLevel;
+	private final transient Sound sound = new Sound();
 	private final Timer frameTimer = new Timer(15, e -> frame());
 	private long lastFrame;
 	private boolean fullscreen;
@@ -138,7 +140,9 @@ class GameWindow extends JFrame {
 		lastFrame = now;
 		if (current != null) {
 			current.update(dt);
+			sound.play(current.ambience());
 		}
+		sound.setVolume(state.isSoundOn(), state.getVolume());
 		view.repaint();
 	}
 
@@ -176,9 +180,10 @@ class GameWindow extends JFrame {
 		System.exit(0);
 	}
 
-	/** Stops the clock and closes the window. */
+	/** Stops the clock and the sound, and closes the window. */
 	void shutdown() {
 		frameTimer.stop();
+		sound.close();
 		KeyboardFocusManager.getCurrentKeyboardFocusManager().removeKeyEventDispatcher(keyDispatcher);
 		dispose();
 	}
@@ -237,6 +242,11 @@ class GameWindow extends JFrame {
 		return gc.getBounds();
 	}
 
+	/** False when the computer has no sound device the game could open. */
+	boolean isSoundAvailable() {
+		return sound.isAvailable();
+	}
+
 	// ---- Keys ----------------------------------------------------------------------------------
 
 	boolean handleKey(KeyEvent e) {
@@ -247,6 +257,10 @@ class GameWindow extends JFrame {
 			boolean altEnter = e.getKeyCode() == KeyEvent.VK_ENTER && (e.getModifiersEx() & InputEvent.ALT_DOWN_MASK) != 0;
 			if (e.getKeyCode() == KeyEvent.VK_F11 || altEnter) {
 				toggleFullscreen();
+				return true;
+			}
+			if (e.getKeyCode() == KeyEvent.VK_F9) {
+				state.setSoundOn(!state.isSoundOn());
 				return true;
 			}
 			return current.keyPressed(e);

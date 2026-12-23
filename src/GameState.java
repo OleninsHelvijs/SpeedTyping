@@ -20,6 +20,7 @@ class GameState {
 	static final int LEVEL_COUNT = WORLDS * LEVELS_PER_WORLD;
 	static final int MAX_LIVES = 5;
 	static final int MAX_STARS = 3;
+	static final int MAX_VOLUME = 10;
 
 	private Difficulty difficulty = Difficulty.BEGINNER;
 	private int lives = MAX_LIVES;
@@ -28,6 +29,8 @@ class GameState {
 	private final int[] bestScores = new int[LEVEL_COUNT];
 	private final int[] bestStars = new int[LEVEL_COUNT];
 	private boolean fullscreen = true;
+	private boolean soundOn = true;
+	private int volume = 6;
 	private Path saveFile;
 
 	static int worldOf(int level) {
@@ -58,6 +61,30 @@ class GameState {
 	void setFullscreen(boolean fullscreen) {
 		if (this.fullscreen != fullscreen) {
 			this.fullscreen = fullscreen;
+			save();
+		}
+	}
+
+	boolean isSoundOn() {
+		return soundOn;
+	}
+
+	void setSoundOn(boolean on) {
+		if (soundOn != on) {
+			soundOn = on;
+			save();
+		}
+	}
+
+	int getVolume() {
+		return volume;
+	}
+
+	/** 0 to MAX_VOLUME; values outside are clamped. */
+	void setVolume(int newVolume) {
+		int clamped = clamp(newVolume, 0, MAX_VOLUME);
+		if (clamped != volume) {
+			volume = clamped;
 			save();
 		}
 	}
@@ -193,6 +220,8 @@ class GameState {
 			}
 		}
 		fullscreen = !"false".equals(saved.getProperty("fullscreen", "true").trim());
+		soundOn = !"false".equals(saved.getProperty("sound", "true").trim());
+		volume = clamp(parse(saved.getProperty("volume"), volume), 0, MAX_VOLUME);
 		lives = clamp(parse(saved.getProperty("lives"), MAX_LIVES), 1, MAX_LIVES);
 		levelsPassed = clamp(parse(saved.getProperty("levelsPassed"), 0), 0, LEVEL_COUNT);
 		String[] scores = saved.getProperty("scores", "").split(",");
@@ -210,6 +239,8 @@ class GameState {
 		Properties saved = new Properties();
 		saved.setProperty("difficulty", difficulty.name());
 		saved.setProperty("fullscreen", String.valueOf(fullscreen));
+		saved.setProperty("sound", String.valueOf(soundOn));
+		saved.setProperty("volume", String.valueOf(volume));
 		saved.setProperty("lives", String.valueOf(lives));
 		saved.setProperty("levelsPassed", String.valueOf(levelsPassed));
 		StringBuilder scores = new StringBuilder();
