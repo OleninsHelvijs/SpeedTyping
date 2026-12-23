@@ -138,7 +138,15 @@ final class StatsScene extends Scene {
 		for (int[] run : runs) {
 			max = Math.max(max, run[0]);
 		}
-		int top = (int) Math.ceil(max / 50.0) * 50;
+		// A round step for the four grid lines.
+		int step = 10;
+		for (int nice : new int[] { 10, 20, 25, 50, 100, 150, 200, 250, 500, 1000 }) {
+			step = nice;
+			if (nice * 4 >= max) {
+				break;
+			}
+		}
+		int top = step * 4;
 		double ax = x + 58;
 		double aw = w - 80;
 		double ay = y + 22;

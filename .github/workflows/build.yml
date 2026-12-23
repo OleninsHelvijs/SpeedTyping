@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: write
 
 concurrency:
@@ -50,20 +50,6 @@ jobs:
           name: screenshots
           path: screenshots/
           if-no-files-found: ignore
-      - name: Publish screenshots for review (temporary)
-        if: always() && github.event_name == 'pull_request'
-        env:
-          TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: |
-          cd screenshots
-          git init -q
-          git config user.name ci
-          git config user.email ci@users.noreply.github.com
-          git checkout -q -b ci-screenshots
-          git add *.png
-          git commit -qm "screenshots"
-          git push -qf "https://x-access-token:$TOKEN@github.com/$REPO.git" ci-screenshots
       - name: Build jar
         run: jar --create --file SpeedTyping.jar --main-class SpeedTyping -C out .
       - uses: actions/upload-artifact@v4
