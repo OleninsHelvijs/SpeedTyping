@@ -7,8 +7,7 @@ public final class SpeedTyping {
 	}
 
 	public static void main(String[] args) {
-		GameState state = new GameState();
-		state.loadSettings(GameState.defaultSettingsFile());
+		GameState state = GameState.load(GameState.defaultSaveFile());
 		SwingUtilities.invokeLater(() -> new GameWindow(state).setVisible(true));
 	}
 }
