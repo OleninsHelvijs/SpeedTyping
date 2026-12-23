@@ -51,10 +51,9 @@ class LevelSelectPanel extends BackgroundPanel implements GameScreen {
 			JButton button = levelButtons[i];
 			button.setBorder(state.isUnlocked(level) ? UNLOCKED : LOCKED);
 			button.setToolTipText(state.isUnlocked(level) ? null : "Finish level " + (level - 1) + " to unlock");
-			button.setText(state.isCompleted(level)
-					? "<html><center>" + level + "<br><span style='font-size:16px'>best " + state.bestScore(level)
-							+ "</span></center></html>"
-					: String.valueOf(level));
+			String best = state.isCompleted(level) ? "<br>best " + state.bestScore(level) : "";
+			button.setText("<html><center>" + level + "<br><span style='font-size:14px'>"
+					+ LevelDefinition.get(level).name + best + "</span></center></html>");
 		}
 		String lives = state.getDifficulty().usesLives ? "     Lives: " + state.getLives() : "";
 		status.setText("Difficulty: " + state.getDifficulty().label + lives + "     Score: " + state.totalScore());

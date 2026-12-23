@@ -31,7 +31,7 @@ class GameWindow extends JFrame {
 	 * A KeyListener on the frame missed keys as soon as a button or label took focus.
 	 */
 	private final transient KeyEventDispatcher keyDispatcher =
-			e -> e.getID() == KeyEvent.KEY_PRESSED && isActive() && handleKey(e);
+			e -> isActive() && handleKey(e);
 
 	GameWindow(GameState state) {
 		super("Speed Typing\u2122");
@@ -92,13 +92,27 @@ class GameWindow extends JFrame {
 	}
 
 	boolean handleKey(KeyEvent e) {
-		return current != null && current.keyPressed(e);
+		if (current == null) {
+			return false;
+		}
+		if (e.getID() == KeyEvent.KEY_PRESSED) {
+			return current.keyPressed(e);
+		}
+		if (e.getID() == KeyEvent.KEY_TYPED) {
+			return current.keyTyped(e.getKeyChar());
+		}
+		return false;
 	}
 
 	/** Simulates a key press; used by the automated tests. */
 	void pressKey(int keyCode) {
 		handleKey(new KeyEvent(root, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, keyCode,
 				KeyEvent.CHAR_UNDEFINED));
+	}
+
+	/** Simulates typing a character; used by the automated tests. */
+	void typeChar(char c) {
+		handleKey(new KeyEvent(root, KeyEvent.KEY_TYPED, System.currentTimeMillis(), 0, KeyEvent.VK_UNDEFINED, c));
 	}
 
 	GameScreen currentScreen() {

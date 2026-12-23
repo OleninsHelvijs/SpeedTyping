@@ -24,9 +24,10 @@ public class SmokeTest {
 				window.setVisible(true);
 			});
 			onEdt(SmokeTest::playEveryLevelOnBeginner);
+			onEdt(SmokeTest::levelsGetNewKeysEachTime);
 			onEdt(SmokeTest::advancedGameOverLocksLevelsAndTheyUnlockAgain);
 			onEdt(SmokeTest::expertStartsAndTheClockRuns);
-			Thread.sleep(6500);
+			Thread.sleep(Difficulty.EXPERT.secondsPerLevel * 1000L + 1500);
 			onEdt(SmokeTest::expertTimesOut);
 			onEdt(() -> window.dispose());
 			System.out.println("SmokeTest: passed");
@@ -57,9 +58,10 @@ public class SmokeTest {
 		}
 	}
 
-	static void typeLevel(LevelDefinition level) {
-		for (LevelDefinition.Key key : level.keys) {
-			window.pressKey(key.keyCode);
+	/** Types the keys the current level is showing. */
+	static void typeLevel() {
+		for (char c : window.currentLevel().keys()) {
+			window.typeChar(c);
 		}
 	}
 
@@ -69,10 +71,12 @@ public class SmokeTest {
 			check(state.isUnlocked(level.number), "level " + level.number + " should be unlocked");
 			window.startLevel(level.number); // also proves the background picture loads (issue #12)
 			LevelPanel panel = window.currentLevel();
-			window.pressKey(KeyEvent.VK_SHIFT); // ignored
-			window.pressKey(KeyEvent.VK_SPACE); // one mistake: -1 point
+			window.pressKey(KeyEvent.VK_SHIFT); // ignored: Shift alone types nothing
+			window.typeChar((char) 27); // ignored: Esc also sends a control character
+			check(panel.getPoints() == 0, "Shift and control characters are not mistakes");
+			window.typeChar(' '); // one mistake: -1 point
 			check(panel.getPoints() == -1, "mistake costs a point on level " + level.number);
-			typeLevel(level);
+			typeLevel();
 			check(panel.isFinished(), "level " + level.number + " should be complete");
 			window.pressKey(KeyEvent.VK_ESCAPE);
 			check(window.currentScreen() instanceof LevelSelectPanel, "Esc returns to the level grid");
@@ -81,23 +85,35 @@ public class SmokeTest {
 		check(state.totalScore() == 90, "score is 10 levels x 9 points, was " + state.totalScore());
 
 		window.startLevel(1);
-		typeLevel(LevelDefinition.get(1));
+		typeLevel();
 		window.pressKey(KeyEvent.VK_ESCAPE);
 		check(state.totalScore() == 91, "a perfect replay of level 1 raises its best from 9 to 10, total 91, was " + state.totalScore());
+	}
+
+	static void levelsGetNewKeysEachTime() {
+		java.util.Set<String> seen = new java.util.HashSet<>();
+		for (int i = 0; i < 5; i++) {
+			window.startLevel(1);
+			seen.add(window.currentLevel().keys().toString());
+			window.pressKey(KeyEvent.VK_ESCAPE);
+		}
+		check(seen.size() > 1, "starting a level again gives new keys");
 	}
 
 	static void advancedGameOverLocksLevelsAndTheyUnlockAgain() {
 		state.setDifficulty(Difficulty.ADVANCED);
 		window.startLevel(3);
-		for (int i = 0; i < 3; i++) {
-			window.pressKey(KeyEvent.VK_SPACE);
+		for (int i = 1; i < GameState.MAX_LIVES; i++) {
+			window.typeChar(' ');
 		}
-		check(window.currentLevel().isFinished(), "three mistakes end the level");
+		check(!window.currentLevel().isFinished(), "the level goes on while lives are left");
+		window.typeChar(' ');
+		check(window.currentLevel().isFinished(), "losing the last life ends the level");
 		check(state.getLevelsPassed() == 0 && !state.isUnlocked(2), "game over locks the levels again");
 		window.pressKey(KeyEvent.VK_ESCAPE);
 
 		window.startLevel(1);
-		typeLevel(LevelDefinition.get(1));
+		typeLevel();
 		check(state.isUnlocked(2), "level 2 unlocks again after game over (issue #14)");
 		window.pressKey(KeyEvent.VK_ESCAPE);
 	}
@@ -105,12 +121,12 @@ public class SmokeTest {
 	static void expertStartsAndTheClockRuns() {
 		state.setDifficulty(Difficulty.EXPERT);
 		window.startLevel(1);
-		window.pressKey(LevelDefinition.get(1).keys.get(0).keyCode);
+		window.typeChar(window.currentLevel().keys().get(0));
 		check(!window.currentLevel().isFinished(), "level is running");
 	}
 
 	static void expertTimesOut() {
-		check(window.currentLevel().isFinished(), "Expert level ends after 5 seconds");
-		check(state.getLives() == 2, "running out of time costs a life");
+		check(window.currentLevel().isFinished(), "Expert level ends when the time is up");
+		check(state.getLives() == GameState.MAX_LIVES - 1, "running out of time costs a life");
 	}
 }

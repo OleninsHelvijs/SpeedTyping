@@ -1,7 +1,17 @@
 # Speed Typing
 
-A typing game written in Java (Swing). Type the keys shown on screen, from left to right, to move the
-character across 10 levels. Good for new starters and students: the code is small and the levels are plain data.
+A typing game written in Java (Swing). Type the characters shown on screen, from left to right, to move the
+character across 10 levels. The characters are picked at random every time you play a level.
+
+| Level | Practises | Level | Practises |
+|---|---|---|---|
+| 1 | Home row (`asdfghjkl`) | 6 | Letters, capitals and numbers mixed |
+| 2 | Top row (`qwertyuiop`) | 7 | Punctuation (`, . / ; [ ] - =`) |
+| 3 | Bottom row (`zxcvbnm`) | 8 | Shift + numbers (`! @ # $ % & * ( )`) |
+| 4 | Numbers | 9 | Symbols (`_ + { } : < > ? \|`) |
+| 5 | Capitals (Shift) | 10 | Everything |
+
+Each level uses 7 characters it practises and 3 from earlier levels (levels 1, 6 and 10 use only their own set). Good for new starters and students: the code is small and the levels are plain data.
 
 ## Play it on Windows without installing anything
 
@@ -28,8 +38,8 @@ In Eclipse, import the project and run `SpeedTyping` (`src` and `Launcher_BG` ar
 | Difficulty | Rules |
 |---|---|
 | Beginner | No lives and no time limit. |
-| Advanced | 3 lives. A mistake costs a life; finishing a new level gives one back (up to 3). Losing all lives locks the levels again. |
-| Expert | 3 lives for the whole game, no lives given back, 5 seconds per level once you start typing. |
+| Advanced | 5 lives. A mistake costs a life; finishing a new level gives one back (up to 5). Losing all lives locks the levels again. |
+| Expert | 5 lives for the whole game, no lives given back, 30 seconds per level once you start typing. |
 
 Points: +1 for each correct key, -1 for each mistake. Your total is the sum of your best score on each level,
 so replaying a level can raise it but never counts twice. The chosen difficulty is saved in
@@ -42,7 +52,7 @@ so replaying a level can raise it but never counts twice. The chosen difficulty 
 | `SpeedTyping.java` | Starts the game. |
 | `GameWindow.java` | The single window; swaps screens and sends every key press to the current screen. |
 | `GameState.java` | The rules: lives, unlocking, scores, saved settings. No UI code. |
-| `LevelDefinition.java` | The 10 levels: background picture and keys. **Edit this to change or add levels.** |
+| `LevelDefinition.java` | The 10 levels: background picture and which characters each one practises. **Edit this to change levels.** |
 | `LevelPanel.java` | One class that plays any level. |
 | `MenuPanel`, `OptionsPanel`, `LevelSelectPanel` | The other screens. |
 | `test/` | `GameStateTest` checks the rules; `SmokeTest` plays every level in a real window. |
