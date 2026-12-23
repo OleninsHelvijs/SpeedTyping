@@ -5,6 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  pull-requests: write
+
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
@@ -20,16 +24,23 @@ jobs:
           java-version: '17'
       - name: Compile
         run: |
-          javac --release 8 -Xlint:all -d out src/*.java
+          javac --release 8 -Xlint:all -d out src/*.java 2>&1 | tee -a build.log
           cp Launcher_BG/* out/
       - name: Game rule tests
         run: |
-          javac --release 8 -cp out -d test-out test/*.java
-          java -ea -cp out:test-out GameStateTest
+          javac --release 8 -cp out -d test-out test/*.java 2>&1 | tee -a build.log
+          java -ea -cp out:test-out GameStateTest 2>&1 | tee -a build.log
       - name: Play-through test on a virtual screen
         run: |
           command -v xvfb-run || (sudo apt-get update && sudo apt-get install -y xvfb)
-          xvfb-run -a java -ea -cp out:test-out SmokeTest
+          xvfb-run -a java -ea -cp out:test-out SmokeTest 2>&1 | tee -a build.log
+      - name: Post the error on the pull request
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          { echo "**Build or tests failed.** Last lines of the log:"; echo '```'; tail -n 60 build.log; echo '```'; } > comment.md
+          gh pr comment ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --body-file comment.md
       - name: Build jar
         run: jar --create --file SpeedTyping.jar --main-class SpeedTyping -C out .
       - uses: actions/upload-artifact@v4

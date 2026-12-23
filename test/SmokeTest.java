@@ -83,7 +83,7 @@ public class SmokeTest {
 		window.startLevel(1);
 		typeLevel(LevelDefinition.get(1));
 		window.pressKey(KeyEvent.VK_ESCAPE);
-		check(state.totalScore() == 100, "a better replay of level 1 raises the score to 100");
+		check(state.totalScore() == 91, "a perfect replay of level 1 raises its best from 9 to 10, total 91, was " + state.totalScore());
 	}
 
 	static void advancedGameOverLocksLevelsAndTheyUnlockAgain() {
