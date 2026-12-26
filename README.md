@@ -127,3 +127,5 @@ Questions: oleninshelvijs@gmail.com
 
 GNU General Public License v3 (see `LICENSE`). You can download, use, change and share this software or any part
 of it, as long as what you share is released under the same license.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up your copy, run the tests, and open a pull request.
