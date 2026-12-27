@@ -121,11 +121,11 @@ Screenshots of every screen, and 15-second recordings of every world's sound (`s
 This project is open source and welcomes help. Issues labelled **good first issue** are a good place to start.
 Run `GameStateTest` before opening a pull request; if the build fails on a pull request, the error is posted as a comment.
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up your copy, run the tests, and open a pull request.
+
 Questions: oleninshelvijs@gmail.com
 
 ## License
 
 GNU General Public License v3 (see `LICENSE`). You can download, use, change and share this software or any part
 of it, as long as what you share is released under the same license.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to set up your copy, run the tests, and open a pull request.
