@@ -16,9 +16,8 @@ the easiest to review and merge.
 
 ## Set up your copy
 
-You need a JDK. The build workflow uses Temurin 17 and compiles with
-`--release 8`, so any JDK from 17 upwards should work, and the game itself
-runs on Java 8 or newer. There is no Maven or Gradle build: the sources in
+You need a JDK 9 or newer (CI uses 17). The build workflow compiles with
+`--release 8`, and the game itself runs on Java 8 or newer. There is no Maven or Gradle build: the sources in
 `src/` are compiled directly with `javac`.
 
 1. Fork this repository and clone your fork.
@@ -58,11 +57,7 @@ pull request and posts the end of the log as a comment if something fails.
 
 ## Where things live
 
-| Path | What is in it |
-| --- | --- |
-| `src/SpeedTyping.java` | Entry point and the Swing screens |
-| `src/GameState.java` | Game rules and scoring, kept free of Swing so it can be tested |
-| `test/` | `GameStateTest` and the `SmokeTest` play-through |
+See [How the code is organised](README.md#how-the-code-is-organised) in the README. `SpeedTyping.java` only starts the game; the screens are in the `*Scene` classes.
 | `.github/workflows/build.yml` | CI: compile, tests, screenshots, jar and Windows app |
 
 If you add a game rule, put it in `GameState` and add a check to
