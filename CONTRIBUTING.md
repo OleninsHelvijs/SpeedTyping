@@ -17,8 +17,8 @@ the easiest to review and merge.
 ## Set up your copy
 
 You need a JDK 9 or newer (CI uses 17). The build workflow compiles with
-`--release 8`, and the game itself runs on Java 8 or newer. There is no Maven or Gradle build: the sources in
-`src/` are compiled directly with `javac`.
+`--release 8`, and the game itself runs on Java 8 or newer. There is no
+Maven or Gradle build: the sources in `src/` are compiled directly with `javac`.
 
 1. Fork this repository and clone your fork.
 2. Create a branch for your change, for example `fix-wpm-calculation`.
@@ -58,14 +58,13 @@ pull request and posts the end of the log as a comment if something fails.
 ## Where things live
 
 See [How the code is organised](README.md#how-the-code-is-organised) in the README. `SpeedTyping.java` only starts the game; the screens are in the `*Scene` classes.
-| `.github/workflows/build.yml` | CI: compile, tests, screenshots, jar and Windows app |
 
-If you add a game rule, put it in `GameState` and add a check to
-`GameStateTest`. Keep Swing code in `SpeedTyping`.
+Drawing and screens go in the `*Scene` classes. Game rules go in `GameState`,
+with a check in `GameStateTest`.
 
 ## Style
 
-- Match the style of the file you are editing: four-space indentation,
+- Match the style of the file you are editing: tabs for indentation,
   braces on the same line, and short comments that explain why rather than
   what.
 - Keep each pull request to one change. Unrelated tidy-ups make review
