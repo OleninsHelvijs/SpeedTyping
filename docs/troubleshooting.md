@@ -23,7 +23,8 @@ Use this guide when SpeedTyping does not start, keys are not registered as expec
 
 ## Results look wrong
 
-- When a level ends, press R on the results screen to retry it, or Enter for the next level. During a level, Esc returns to the level select screen.
+- During a level, pressing Esc or switching windows pauses the game and hides the characters. Press Esc to resume, or choose Restart or Level select.
+- When a level ends, press R on the results screen to retry it, Enter for the next level or Esc for level select.
 - The timer starts on your first keypress, so take your time before you start typing.
 - Note the level and keyboard layout with any result you report.
 

@@ -1,5 +1,7 @@
 import java.awt.GraphicsEnvironment;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowEvent;
+import java.awt.event.WindowFocusListener;
 import java.io.File;
 import java.util.HashSet;
 import java.util.Set;
@@ -33,6 +35,7 @@ public class SmokeTest {
 				window.setVisible(true);
 			});
 			onEdt(SmokeTest::menuAndOptions);
+			onEdt(SmokeTest::pauseMenu);
 			onEdt(SmokeTest::playEveryLevelOnBeginner);
 			onEdt(SmokeTest::levelsGetNewKeysEachTime);
 			onEdt(SmokeTest::runnerRunsToTheNextKey);
@@ -165,6 +168,42 @@ public class SmokeTest {
 		check(window.toastsShowing() > 0, "trophy banners pop up");
 	}
 
+	static void pauseMenu() throws Exception {
+		window.startLevel(1);
+		LevelScene level = window.currentLevel();
+		window.typeChar(level.keys().get(0));
+		window.advance(0.1);
+		double x = level.runnerX();
+		KeyEvent esc = new KeyEvent(window, KeyEvent.KEY_PRESSED, 0, 0, KeyEvent.VK_ESCAPE, (char) 27);
+		window.handleKey(esc);
+		window.handleKey(esc); // key repeat while held down
+		window.handleKey(new KeyEvent(window, KeyEvent.KEY_RELEASED, 0, 0, KeyEvent.VK_ESCAPE, (char) 27));
+		check(window.currentLevel() == level, "Esc keeps the current run");
+		window.typeChar(level.keys().get(1));
+		window.typeChar(' ');
+		window.advance(1);
+		check(level.runnerX() == x && level.position() == 1 && level.getPoints() == 1,
+				"pausing stops the runner and ignores typing");
+		shot("paused", 1280, 720, 640, 400);
+		window.handleKey(new KeyEvent(window, KeyEvent.KEY_PRESSED, 0, 0, KeyEvent.VK_SPACE, ' '));
+		window.typeChar(' '); // Space also sends a typed character after pressing Resume.
+		window.pressKey(KeyEvent.VK_ESCAPE);
+		window.pressKey(KeyEvent.VK_ESCAPE);
+		window.typeChar(' '); // Space is still held down.
+		window.handleKey(new KeyEvent(window, KeyEvent.KEY_RELEASED, 0, 0, KeyEvent.VK_SPACE, ' '));
+		window.typeChar(level.keys().get(1));
+		check(level.position() == 2 && level.getPoints() == 2, "Resume continues at the same key without a mistake");
+		window.pressKey(KeyEvent.VK_ESCAPE);
+		window.pressKey(KeyEvent.VK_DOWN);
+		window.pressKey(KeyEvent.VK_ENTER);
+		LevelScene fresh = window.currentLevel();
+		check(fresh != level && fresh.number() == 1 && fresh.position() == 0, "Restart starts the same level again");
+		window.pressKey(KeyEvent.VK_ESCAPE);
+		window.pressKey(KeyEvent.VK_UP);
+		window.pressKey(KeyEvent.VK_ENTER);
+		check(window.currentScreen() instanceof LevelSelectScene, "Level select leaves the paused level");
+	}
+
 	static void levelsGetNewKeysEachTime() {
 		Set<String> seen = new HashSet<>();
 		for (int i = 0; i < 5; i++) {
@@ -215,6 +254,8 @@ public class SmokeTest {
 		check(window.currentLevel().number() == 86, "Page Up, Up and Right select level 86, was "
 				+ window.currentLevel().number());
 		window.pressKey(KeyEvent.VK_ESCAPE);
+		window.pressKey(KeyEvent.VK_UP);
+		window.pressKey(KeyEvent.VK_ENTER);
 		window.currentScreen().mouseWheel(-1);
 		window.currentScreen().mouseMoved(640, 300);
 		window.advance(0.5);
@@ -253,7 +294,12 @@ public class SmokeTest {
 		window.advance(LevelDefinition.get(1).expertSeconds - 6);
 		check(!level.isFinished(), "the level is still running");
 		shot("expert-hurry");
-		window.advance(7);
+		window.pressKey(KeyEvent.VK_ESCAPE);
+		window.advance(30);
+		window.pressKey(KeyEvent.VK_ESCAPE);
+		window.advance(5);
+		check(window.currentLevel() == level && !level.isFinished(), "pausing preserves the remaining time");
+		window.advance(2);
 		check(level.isFinished() && level.outcome() == LevelScene.Outcome.TIME_UP, "Expert level ends when the time is up");
 		check(state.getLives() == GameState.MAX_LIVES - 1, "running out of time costs a life");
 		shot("time-up");
@@ -282,6 +328,13 @@ public class SmokeTest {
 		window.advance(5);
 		check(!level.isFinished(), "the chaser needs time to catch up");
 		shot("boss-chase");
+		for (WindowFocusListener listener : window.getWindowFocusListeners()) {
+			listener.windowLostFocus(new WindowEvent(window, WindowEvent.WINDOW_LOST_FOCUS));
+		}
+		window.advance(10);
+		check(!level.isFinished(), "losing window focus stops the chaser");
+		shot("boss-paused");
+		window.pressKey(KeyEvent.VK_ENTER);
 		window.advance(10);
 		check(level.isFinished() && level.outcome() == LevelScene.Outcome.CAUGHT, "standing still gets you caught");
 		check(level.pose() == Stickman.Pose.TIRED, "the runner catches his breath");
