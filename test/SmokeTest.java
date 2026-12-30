@@ -312,6 +312,10 @@ public class SmokeTest {
 		check(!state.isSoundOn(), "F9 turns the sound off");
 		window.pressKey(KeyEvent.VK_F9);
 		check(state.isSoundOn(), "F9 turns the sound on again");
+		check(Sound.ambientTarget(true, false) == 1, "the background is at full level while playing");
+		check(Sound.ambientTarget(true, true) == 0.3, "the background is quieter while paused");
+		check(Sound.ambientTarget(false, true) == 0 && Sound.ambientTarget(false, false) == 0,
+				"sound turned off stays silent, paused or not");
 		window.showOptions();
 		window.advance(0.3);
 		shot("options-sound", 1280, 720);
