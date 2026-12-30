@@ -171,6 +171,10 @@ public class SmokeTest {
 	static void pauseMenu() throws Exception {
 		window.startLevel(1);
 		LevelScene level = window.currentLevel();
+		window.toggleFullscreen();
+		window.advance(0.1);
+		check(!level.isPaused(), "toggling fullscreen during a level does not pause it");
+		window.toggleFullscreen();
 		window.typeChar(level.keys().get(0));
 		window.advance(0.1);
 		double x = level.runnerX();
