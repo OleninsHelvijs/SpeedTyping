@@ -24,15 +24,19 @@ import java.util.List;
 import java.util.Set;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.WindowConstants;
 
 /**
- * The one window of the game. It shows one Scene at a time, runs the animation clock (about 60
+ * The one window of the game. It shows one Scene at a time, runs the animation
+ * clock (about 60
  * frames a second) and scales everything to fit the screen.
  *
- * By default it fills the whole screen without a border ("borderless full screen"), so the game
- * fits any monitor. F11 or Alt+Enter switches between full screen and a normal window; F9 turns the
+ * By default it fills the whole screen without a border ("borderless full
+ * screen"), so the game
+ * fits any monitor. F11 or Alt+Enter switches between full screen and a normal
+ * window; F9 turns the
  * background sound on or off.
  */
 class GameWindow extends JFrame {
@@ -58,13 +62,19 @@ class GameWindow extends JFrame {
 	private final Timer frameTimer = new Timer(15, e -> frame());
 	private long lastFrame;
 	private boolean fullscreen;
+	private boolean switchingDisplayMode;
 	private Rectangle windowedBounds;
 	private final transient Set<Integer> pauseKeysDown = new HashSet<>();
 
-	/** Sends every key press in this window to the current screen, whatever has keyboard focus. */
+	/**
+	 * Sends every key press in this window to the current screen, whatever has
+	 * keyboard focus.
+	 */
 	private final transient KeyEventDispatcher keyDispatcher = e -> isActive() && handleKey(e);
 
-	/** The drawing surface. Paints the current screen, scaled to the window size. */
+	/**
+	 * The drawing surface. Paints the current screen, scaled to the window size.
+	 */
 	private final class View extends JPanel {
 		private static final long serialVersionUID = 1L;
 
@@ -131,7 +141,7 @@ class GameWindow extends JFrame {
 			@Override
 			public void windowLostFocus(WindowEvent e) {
 				pauseKeysDown.clear();
-				if (currentLevel != null) {
+				if (currentLevel != null && !switchingDisplayMode) {
 					currentLevel.pause();
 				}
 			}
@@ -188,7 +198,8 @@ class GameWindow extends JFrame {
 		}
 	}
 
-	// ---- Sound effects and trophy banners ------------------------------------------------------
+	// ---- Sound effects and trophy banners
+	// ------------------------------------------------------
 
 	private static final double TOAST_SECONDS = 3.2;
 
@@ -206,7 +217,10 @@ class GameWindow extends JFrame {
 		sfx(Sfx.FANFARE, 1.5);
 	}
 
-	/** The banner slides up at the bottom of the screen, below the results panel, and slides away again. */
+	/**
+	 * The banner slides up at the bottom of the screen, below the results panel,
+	 * and slides away again.
+	 */
 	private void drawToasts(Graphics2D g, double w, double h) {
 		if (toasts.isEmpty()) {
 			return;
@@ -241,7 +255,8 @@ class GameWindow extends JFrame {
 		g.drawString(a.description, (float) (x + 92), (float) (y + 75));
 	}
 
-	// ---- Screens -------------------------------------------------------------------------------
+	// ---- Screens
+	// -------------------------------------------------------------------------------
 
 	void showMenu() {
 		switchTo(menu);
@@ -302,7 +317,8 @@ class GameWindow extends JFrame {
 		dispose();
 	}
 
-	// ---- Full screen ---------------------------------------------------------------------------
+	// ---- Full screen
+	// ---------------------------------------------------------------------------
 
 	boolean isFullscreen() {
 		return fullscreen;
@@ -313,38 +329,46 @@ class GameWindow extends JFrame {
 	}
 
 	/**
-	 * Switches between borderless full screen and a normal window. The window border can only be
+	 * Switches between borderless full screen and a normal window. The window
+	 * border can only be
 	 * added or removed while the window is closed, so it is closed and shown again.
 	 */
+	// 2. applyDisplayMode me update:
 	private void applyDisplayMode(boolean full) {
 		boolean wasVisible = isVisible();
-		if (isDisplayable()) {
-			if (!fullscreen) {
-				windowedBounds = getBounds();
+		switchingDisplayMode = true;
+		try {
+			if (isDisplayable()) {
+				if (!fullscreen) {
+					windowedBounds = getBounds();
+				}
+				dispose();
 			}
-			dispose();
-		}
-		fullscreen = full;
-		state.setFullscreen(full);
-		setUndecorated(full);
-		Rectangle screen = screenBounds();
-		if (full) {
-			setResizable(false);
-			setBounds(screen);
-		} else {
-			setResizable(true);
-			if (windowedBounds != null) {
-				setBounds(windowedBounds);
+			fullscreen = full;
+			state.setFullscreen(full);
+			setUndecorated(full);
+			Rectangle screen = screenBounds();
+			if (full) {
+				setResizable(false);
+				setBounds(screen);
 			} else {
-				double fit = Math.min(1, Math.min(screen.width * 0.9 / BASE_WIDTH, screen.height * 0.85 / BASE_HEIGHT));
-				view.setPreferredSize(new Dimension((int) (BASE_WIDTH * fit), (int) (BASE_HEIGHT * fit)));
-				pack();
-				setLocationRelativeTo(null);
+				setResizable(true);
+				if (windowedBounds != null) {
+					setBounds(windowedBounds);
+				} else {
+					double fit = Math.min(1,
+							Math.min(screen.width * 0.9 / BASE_WIDTH, screen.height * 0.85 / BASE_HEIGHT));
+					view.setPreferredSize(new Dimension((int) (BASE_WIDTH * fit), (int) (BASE_HEIGHT * fit)));
+					pack();
+					setLocationRelativeTo(null);
+				}
 			}
-		}
-		if (wasVisible) {
-			setVisible(true);
-			toFront();
+			if (wasVisible) {
+				setVisible(true);
+				toFront();
+			}
+		} finally {
+			SwingUtilities.invokeLater(() -> switchingDisplayMode = false);
 		}
 	}
 
@@ -361,7 +385,8 @@ class GameWindow extends JFrame {
 		return sound.isAvailable();
 	}
 
-	// ---- Keys ----------------------------------------------------------------------------------
+	// ---- Keys
+	// ----------------------------------------------------------------------------------
 
 	boolean handleKey(KeyEvent e) {
 		if (current == null) {
@@ -380,7 +405,8 @@ class GameWindow extends JFrame {
 					|| currentLevel.isPaused() && (code == KeyEvent.VK_SPACE || code == KeyEvent.VK_ENTER))) {
 				pauseKeysDown.add(code);
 			}
-			boolean altEnter = e.getKeyCode() == KeyEvent.VK_ENTER && (e.getModifiersEx() & InputEvent.ALT_DOWN_MASK) != 0;
+			boolean altEnter = e.getKeyCode() == KeyEvent.VK_ENTER
+					&& (e.getModifiersEx() & InputEvent.ALT_DOWN_MASK) != 0;
 			if (e.getKeyCode() == KeyEvent.VK_F11 || altEnter) {
 				toggleFullscreen();
 				return true;
@@ -415,7 +441,8 @@ class GameWindow extends JFrame {
 		return image;
 	}
 
-	// ---- Used by the automated tests -----------------------------------------------------------
+	// ---- Used by the automated tests
+	// -----------------------------------------------------------
 
 	/** Simulates a key press. */
 	void pressKey(int keyCode) {
