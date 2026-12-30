@@ -170,6 +170,8 @@ class GameWindow extends JFrame {
 			sound.play(current.ambience());
 		}
 		sound.setVolume(state.isSoundOn(), state.isEffectsOn(), state.getVolume());
+		// Quieter background while paused; resume, restart and level select restore it.
+		sound.setAmbientDucked(currentLevel != null && currentLevel.isPaused());
 		view.repaint();
 	}
 
