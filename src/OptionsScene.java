@@ -11,7 +11,7 @@ import java.util.Map;
  */
 final class OptionsScene extends Scene {
 	private static final String HOW_TO_PLAY = "How to play: type the character in the highlighted box and the runner"
-			+ " moves on. A hint above the box says when to hold Shift or AltGr. Esc goes back, F11 full screen, F9 sound.";
+			+ " moves on. A hint above the box says when to hold Shift or AltGr. Esc pauses a level, F11 full screen, F9 sound.";
 	private static final String[] TEXT_SIZES = { "Normal", "Large", "Extra large" };
 
 	private final Map<Difficulty, Button> difficultyButtons = new EnumMap<>(Difficulty.class);

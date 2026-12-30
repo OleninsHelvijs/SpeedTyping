@@ -99,6 +99,8 @@ final class LevelScene extends Scene {
 	private int points;
 	private int mistakes;
 	private boolean started;
+	private boolean paused;
+	private double pauseTime;
 	private boolean finished;
 	private Outcome outcome;
 	private double secondsLeft;
@@ -168,11 +170,42 @@ final class LevelScene extends Scene {
 
 	// ---- Input ---------------------------------------------------------------------------------
 
+	void pause() {
+		if (paused || finished) {
+			return;
+		}
+		paused = true;
+		pauseTime = 0;
+		buttons.add(new Button("Resume", "Esc", this::resume));
+		buttons.add(new Button("Restart", null, this::retry));
+		buttons.add(new Button("Level select", null, window::showLevelSelect));
+		focus = 0;
+	}
+
+	boolean isPaused() {
+		return paused;
+	}
+
+	private void resume() {
+		paused = false;
+		buttons.clear();
+		focus = -1;
+	}
+
 	@Override
 	boolean keyPressed(KeyEvent e) {
 		if (e.getKeyCode() == KeyEvent.VK_ESCAPE) {
-			window.showLevelSelect();
+			if (finished) {
+				window.showLevelSelect();
+			} else if (paused) {
+				resume();
+			} else {
+				pause();
+			}
 			return true;
+		}
+		if (paused) {
+			return navigateButtons(e);
 		}
 		if (!finished || time - finishedAt < RESULT_KEY_DELAY) {
 			return true;
@@ -190,7 +223,7 @@ final class LevelScene extends Scene {
 	 */
 	@Override
 	boolean keyTyped(char c) {
-		if (finished || c < ' ' || c == 127 || c == KeyEvent.CHAR_UNDEFINED) {
+		if (paused || finished || c < ' ' || c == 127 || c == KeyEvent.CHAR_UNDEFINED) {
 			return true;
 		}
 		if (c == keys.get(position)) {
@@ -398,6 +431,10 @@ final class LevelScene extends Scene {
 
 	@Override
 	void update(double dt) {
+		if (paused) {
+			pauseTime += dt;
+			return;
+		}
 		super.update(dt);
 		poseTime += dt;
 		if (started && !finished) {
@@ -550,7 +587,7 @@ final class LevelScene extends Scene {
 				double k = shake / SHAKE_SECONDS;
 				field.translate(Math.sin(time * 90) * 12 * k, Math.cos(time * 71) * 7 * k);
 			}
-			if (Draw.isHighContrast()) {
+			if (!paused && Draw.isHighContrast()) {
 				field.setColor(new Color(0, 0, 0, 150));
 				field.fill(new Rectangle2D.Double(-20, rowY - tile * 0.85, w + 40, tile * 1.7));
 			}
@@ -558,13 +595,17 @@ final class LevelScene extends Scene {
 			if (level.boss) {
 				Chaser.draw(field, level.theme, chaserX - camera, groundY, chaserX - chaseStart, time);
 			}
-			drawTiles(field, w, camera);
+			if (!paused) {
+				drawTiles(field, w, camera);
+			}
 			if (ghost != null) {
 				drawGhost(field, camera);
 			}
 			Stickman.draw(field, runnerX - camera, groundY, 1.4, phase, lift, tilt, level.theme.dark, pose, poseTime,
 					outfit);
-			drawParticles(field, camera);
+			if (!paused) {
+				drawParticles(field, camera);
+			}
 		} finally {
 			field.dispose();
 		}
@@ -576,13 +617,17 @@ final class LevelScene extends Scene {
 			g.draw(new Rectangle2D.Double(0, 0, w, h));
 		}
 		drawHud(g, w, h);
-		drawPopups(g, w);
+		if (!paused) {
+			drawPopups(g, w);
+		}
 		if (shake > 0) {
 			g.setColor(Draw.alpha(Draw.RED, (int) (170 * shake / SHAKE_SECONDS)));
 			g.setStroke(new BasicStroke(28f));
 			g.draw(new Rectangle2D.Double(0, 0, w, h));
 		}
-		if (finished) {
+		if (paused) {
+			drawPauseMenu(g, w, h);
+		} else if (finished) {
 			drawResults(g, w, h);
 		}
 	}
@@ -769,10 +814,10 @@ final class LevelScene extends Scene {
 		}
 
 		// Bottom: a hint until the first key.
-		if (!started && !finished) {
+		if (!started && !finished && !paused) {
 			String hint = level.boss ? "Boss level: the " + level.chaserName() + " starts with your first key. Run!"
-					+ "   \u00b7   Esc: back"
-					: "Type the character in the highlighted box   \u00b7   Esc: back to levels";
+					+ "   \u00b7   Esc: pause"
+					: "Type the character in the highlighted box   \u00b7   Esc: pause";
 			g.setFont(Draw.bold(22 * Math.sqrt(zoom)));
 			double hw = Draw.width(g, hint) + 50;
 			double hh = 52 * Math.sqrt(zoom);
@@ -798,6 +843,33 @@ final class LevelScene extends Scene {
 		if (safe > 0.02) {
 			Draw.panel(g, x + 25, 72, bw * safe, 22, 11, bar);
 		}
+	}
+
+	private void drawPauseMenu(Graphics2D g, double w, double h) {
+		double t = 1 - Math.pow(1 - Math.min(1, pauseTime / 0.18), 3);
+		g.setColor(new Color(0, 0, 0, (int) (110 * t)));
+		g.fill(new Rectangle2D.Double(0, 0, w, h));
+
+		Color accent = Draw.isHighContrast() ? Draw.YELLOW : level.theme.accent;
+		double bw = 220;
+		double gap = 18;
+		double pw = buttons.size() * (bw + gap) - gap + 80;
+		double ph = 174;
+		double px = (w - pw) / 2;
+		double py = h * 0.38 - ph / 2 + 12 * (1 - t);
+		Draw.panel(g, px, py, pw, ph, 40, Draw.isHighContrast() ? Color.BLACK : new Color(14, 18, 34, 235));
+		Draw.outline(g, px, py, pw, ph, 40, Draw.alpha(accent, 200), 3f);
+
+		g.setFont(Draw.heavy(46));
+		double iconX = (w - Draw.width(g, "Paused") - 42) / 2;
+		Draw.panel(g, iconX, py + 29, 9, 34, 6, accent);
+		Draw.panel(g, iconX + 16, py + 29, 9, 34, 6, accent);
+		g.setColor(Color.WHITE);
+		Draw.centered(g, "Paused", w / 2 + 21, py + 63);
+		for (int i = 0; i < buttons.size(); i++) {
+			buttons.get(i).place(px + 40 + i * (bw + gap), py + 88, bw, 58);
+		}
+		drawButtons(g, accent);
 	}
 
 	private void drawResults(Graphics2D g, double w, double h) {

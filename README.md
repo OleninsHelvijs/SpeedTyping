@@ -61,7 +61,8 @@ The game opens full screen and scales to any monitor. **F11** (or Alt+Enter) swi
 | Menus | Arrow keys or Tab to choose, Enter to press, Esc to go back. The mouse works too. |
 | Wardrobe | Up and Down pick a row, Left and Right try items on. |
 | Level select | Arrows to pick a level, Page Up / Page Down or the mouse wheel to change world, Enter to play. |
-| In a level | Type the highlighted character. Esc goes back to the levels. |
+| In a level | Type the highlighted character. Press Esc or switch windows to pause. |
+| Paused | Esc to resume. Use the arrow keys and Enter or click a button to resume, restart or go back to level select. |
 | After a level | Enter for the next level, R to retry, Esc for the levels. |
 
 ## Run from source

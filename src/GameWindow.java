@@ -14,10 +14,14 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.Timer;
@@ -55,6 +59,7 @@ class GameWindow extends JFrame {
 	private long lastFrame;
 	private boolean fullscreen;
 	private Rectangle windowedBounds;
+	private final transient Set<Integer> pauseKeysDown = new HashSet<>();
 
 	/** Sends every key press in this window to the current screen, whatever has keyboard focus. */
 	private final transient KeyEventDispatcher keyDispatcher = e -> isActive() && handleKey(e);
@@ -122,6 +127,15 @@ class GameWindow extends JFrame {
 		setIconImage(icon());
 		setMinimumSize(new Dimension(640, 400));
 		applyDisplayMode(state.isFullscreen());
+		addWindowFocusListener(new WindowAdapter() {
+			@Override
+			public void windowLostFocus(WindowEvent e) {
+				pauseKeysDown.clear();
+				if (currentLevel != null) {
+					currentLevel.pause();
+				}
+			}
+		});
 		KeyboardFocusManager.getCurrentKeyboardFocusManager().addKeyEventDispatcher(keyDispatcher);
 		showMenu();
 		frameTimer.start();
@@ -353,7 +367,19 @@ class GameWindow extends JFrame {
 		if (current == null) {
 			return false;
 		}
+		int code = e.getKeyCode();
+		if (e.getID() == KeyEvent.KEY_RELEASED) {
+			pauseKeysDown.remove(code);
+		}
 		if (e.getID() == KeyEvent.KEY_PRESSED) {
+			// A held key must not keep toggling pause or repeat a menu choice.
+			if (pauseKeysDown.contains(code)) {
+				return true;
+			}
+			if (currentLevel != null && !currentLevel.isFinished() && (code == KeyEvent.VK_ESCAPE
+					|| currentLevel.isPaused() && (code == KeyEvent.VK_SPACE || code == KeyEvent.VK_ENTER))) {
+				pauseKeysDown.add(code);
+			}
 			boolean altEnter = e.getKeyCode() == KeyEvent.VK_ENTER && (e.getModifiersEx() & InputEvent.ALT_DOWN_MASK) != 0;
 			if (e.getKeyCode() == KeyEvent.VK_F11 || altEnter) {
 				toggleFullscreen();
@@ -368,6 +394,10 @@ class GameWindow extends JFrame {
 			return current.keyPressed(e);
 		}
 		if (e.getID() == KeyEvent.KEY_TYPED) {
+			// Space also sends a typed character after activating Resume or Restart.
+			if (e.getKeyChar() == ' ' && pauseKeysDown.contains(KeyEvent.VK_SPACE)) {
+				return true;
+			}
 			return current.keyTyped(e.getKeyChar());
 		}
 		return false;
@@ -390,6 +420,8 @@ class GameWindow extends JFrame {
 	/** Simulates a key press. */
 	void pressKey(int keyCode) {
 		handleKey(new KeyEvent(view, KeyEvent.KEY_PRESSED, System.currentTimeMillis(), 0, keyCode,
+				KeyEvent.CHAR_UNDEFINED));
+		handleKey(new KeyEvent(view, KeyEvent.KEY_RELEASED, System.currentTimeMillis(), 0, keyCode,
 				KeyEvent.CHAR_UNDEFINED));
 	}
 
